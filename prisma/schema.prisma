@@ -1,0 +1,64 @@
+// Prisma Schema for Mortgage Credit Simulator
+// This schema defines the database structure for storing mortgage credit options
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+/// Represents a mortgage credit product offered by a financial institution
+model MortgageCredit {
+  id                Int      @id @default(autoincrement())
+
+  /// Name of the financial institution (e.g., "BBVA", "Santander")
+  bank              String
+
+  /// Name of the credit product (e.g., "Crédito Hipotecario Plus")
+  product           String
+
+  /// Base total payment amount (for reference calculations)
+  basePaymentTotal  Float
+
+  /// Base interest and commission amount
+  baseInterest      Float
+
+  /// Time required for fund disbursement (e.g., "15 minutos", "1 hora")
+  disbursementTime  String
+
+  /// Annual Cost Rate (CAT) without VAT as percentage
+  catWithoutVat     Float
+
+  /// Minimum amount that can be requested
+  minAmount         Float
+
+  /// Maximum amount that can be requested
+  maxAmount         Float
+
+  /// Minimum term in months
+  minTerm           Int
+
+  /// Maximum term in months
+  maxTerm           Int
+
+  /// JSON string array of available states (e.g., ["Ciudad de México", "Jalisco"])
+  availableStates   String
+
+  /// JSON string array of accepted payment methods (e.g., ["Transferencia", "Tarjeta"])
+  paymentMethods    String
+
+  /// URL to bank/product logo (optional)
+  logo              String?
+
+  /// Brief description of the credit product (optional)
+  description       String?
+
+  /// Timestamp when the record was created
+  createdAt         DateTime @default(now())
+
+  /// Timestamp when the record was last updated
+  updatedAt         DateTime @updatedAt
+}

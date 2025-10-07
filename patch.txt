@@ -1,0 +1,3 @@
+Line 30: Remove 'import mortgageProductsData from '@/data/mortgageProducts.json';'
+Line 47: Add 'const [rawProducts, setRawProducts] = useState<ProductFromAPI[]>([]);'
+Line 83-90: Fetch from API instead of using mortgageProductsData
