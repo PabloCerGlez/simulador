@@ -57,14 +57,23 @@ export function AmortizationTableModal({
   termYears,
   searchData,
 }: AmortizationTableModalProps) {
+  // Debug log for incoming props
+  console.log('\n=== MODAL PROPS DEBUG ===');
+  console.log('propertyValue type:', typeof propertyValue);
+  console.log('propertyValue raw:', propertyValue);
+  console.log('propertyValue as number:', Number(propertyValue));
+  console.log('========================\n');
+
   const amortizationData = useMemo(() => {
     if (!product) return null;
 
     const termMonths = termYears * 12;
 
-    // Debug: Log insurance values being passed to amortization calculation
+    // Debug: Log insurance values and property details being passed
     console.log('\n=== AMORTIZATION MODAL DEBUG ===');
     console.log('Product:', product.bank, '-', product.product);
+    console.log('Property Value:', propertyValue);
+    console.log('Loan Amount:', loanAmount);
     console.log('lifeInsurance from product:', product.lifeInsurance);
     console.log('damageInsurance from product:', product.damageInsurance);
     console.log('lifeInsurance ?? 0:', product.lifeInsurance ?? 0);
@@ -100,11 +109,25 @@ export function AmortizationTableModal({
     const IVA = 0.16;
 
     // Opening commission from Excel (column K)
-    const openingCommission = loanAmount * (product.openingCommission / 100);
+    const openingCommission = loanAmount * ((product.openingCommission || 0) / 100);
     const openingCommissionWithVAT = openingCommission * (1 + IVA);
 
-    // Notary fees: 6% of property value
-    const notaryFees = propertyValue * 0.06;
+    // Notary fees: 6% of property value (fixed percentage as example)
+    const NOTARY_PERCENTAGE = 0.06; // 6%
+    
+    // Ensure propertyValue is properly handled
+    // If propertyValue is undefined/null/NaN, use the loan amount * 1.2 as an estimate
+    const propertyValueNum = Number(propertyValue) > 0 
+      ? Number(propertyValue) 
+      : loanAmount * 1.2; // Estimate property value as 120% of loan if not provided
+    
+    console.log('\n=== NOTARY FEES CALCULATION ===');
+    console.log('Using property value:', formatCurrency(propertyValueNum));
+    console.log('Notary percentage:', `${NOTARY_PERCENTAGE * 100}%`);
+    console.log('Calculation:', `${formatCurrency(propertyValueNum)} × ${NOTARY_PERCENTAGE * 100}% = ${formatCurrency(propertyValueNum * NOTARY_PERCENTAGE)}`);
+    console.log('============================\n');
+    
+    const notaryFees = propertyValueNum * NOTARY_PERCENTAGE;
 
     // Appraisal from Excel (column N) - percentage of property value
     // If no value in Excel, use $5,000 as fallback
@@ -115,7 +138,8 @@ export function AmortizationTableModal({
     // First month insurance goes to disbursement
     const firstMonthInsurance = amortizationData.table[0]?.insurancePayment || 0;
 
-    const total = openingCommissionWithVAT + notaryFees + appraisal + firstMonthInsurance;
+    // Ensure all values are numbers with default 0 if undefined
+    const total = (openingCommissionWithVAT || 0) + (notaryFees || 0) + (appraisal || 0) + (firstMonthInsurance || 0);
 
     return {
       openingCommission,
