@@ -17,6 +17,10 @@ import {
   IconButton,
   Link,
   Divider,
+  Card,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
 } from '@mui/material';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -35,6 +39,7 @@ import {
   ArrowUpward as ArrowUpwardIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
+  ExpandMore as ExpandMoreIcon,
 } from '@mui/icons-material';
 import { SearchForm } from '@/components/mortgage/SearchForm';
 import { FilterBar } from '@/components/mortgage/FilterBar';
@@ -219,6 +224,11 @@ export default function MortgageSimulatorPage() {
   const [amortizationModalOpen, setAmortizationModalOpen] = useState(false);
   const [selectedProductForAmortization, setSelectedProductForAmortization] = useState<MortgageProduct | null>(null);
   const [currentBlogIndex, setCurrentBlogIndex] = useState(0);
+  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' | 'info' }>({
+    open: false,
+    message: '',
+    severity: 'info'
+  });
 
   // Scroll detection for scroll-to-top button
   useEffect(() => {
@@ -409,13 +419,14 @@ export default function MortgageSimulatorPage() {
 
   const handleDownloadPDF = async () => {
     if (products.length === 0) {
-      alert('No hay resultados para descargar. Por favor realiza una búsqueda primero.');
+      setSnackbar({ open: true, message: 'No hay resultados para descargar. Por favor realiza una búsqueda primero.', severity: 'info' });
       return;
     }
 
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 10; // Margen mínimo de 10px (aumentado de 5px para mejor visualización)
 
     // Load logo image
     let logoImg: HTMLImageElement | null = null;
@@ -434,10 +445,8 @@ export default function MortgageSimulatorPage() {
     // Function to add watermark to current page
     const addWatermark = () => {
       if (!logoImg) return;
-
-      // Add centered watermark
-      const logoWidth = 120;
-      const logoHeight = 60;
+      const logoWidth = 100;
+      const logoHeight = 50;
       const x = (pageWidth - logoWidth) / 2;
       const y = (pageHeight - logoHeight) / 2;
 
@@ -446,126 +455,139 @@ export default function MortgageSimulatorPage() {
       doc.setGState(new doc.GState({ opacity: 1 }));
     };
 
-    // Add watermark to first page
+    // Header with gradient effect (gris para que el logo azul se vea bien)
+    doc.setFillColor(71, 85, 105); // Gris oscuro (#475569)
+    doc.rect(0, 0, pageWidth, 45, 'F');
+
+    // Add watermark to first page (DESPUÉS del header para que se vea)
     addWatermark();
 
-    // Header with gradient effect (simulated with rectangles)
-    doc.setFillColor(68, 44, 212);
-    doc.rect(0, 0, pageWidth, 50, 'F');
-
-    // Add logo to header
+    // Add logo to header (aligned properly)
     if (logoImg) {
-      doc.addImage(logoImg, 'PNG', 15, 10, 50, 25);
+      doc.addImage(logoImg, 'PNG', margin + 2, 8, 40, 20);
     }
 
-    // Title
-    doc.setFontSize(22);
+    // Title (aligned with margin)
+    doc.setFontSize(18);
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
-    doc.text('Comparativa de Créditos Hipotecarios', 70, 23);
+    doc.text('Comparativa de Créditos Hipotecarios', margin + 45, 18);
 
     // Subtitle
-    doc.setFontSize(11);
+    doc.setFontSize(10);
     doc.setTextColor(224, 231, 255);
     doc.setFont('helvetica', 'normal');
-    doc.text(`${products.length} opciones encontradas para ti`, 70, 33);
+    doc.text(`${products.length} opciones encontradas para ti`, margin + 45, 26);
 
-    // Search parameters box
-    const yStart = 60;
+    // Fecha de generación en header
+    doc.setFontSize(8);
+    doc.text(`Generado: ${new Date().toLocaleDateString('es-MX')}`, margin + 45, 32);
+
+    // Search parameters box (con más separación del header)
+    const yStart = 55; // Mayor separación
     doc.setFillColor(248, 250, 252);
-    doc.roundedRect(15, yStart, pageWidth - 30, 48, 3, 3, 'F');
+    doc.roundedRect(margin, yStart, pageWidth - (margin * 2), 50, 3, 3, 'F');
 
-    doc.setFontSize(12);
+    doc.setFontSize(11);
     doc.setTextColor(68, 44, 212);
     doc.setFont('helvetica', 'bold');
-    doc.text('Parámetros de Búsqueda', 20, yStart + 8);
+    doc.text('Parámetros de Búsqueda', margin + 5, yStart + 10);
 
     doc.setFontSize(9);
     doc.setTextColor(51, 65, 85);
     doc.setFont('helvetica', 'normal');
 
-    const col1X = 20;
+    const col1X = margin + 5;
     const col2X = pageWidth / 2 + 5;
-    const rowHeight = 7;
-    let yPos = yStart + 18;
+    const rowHeight = 8;
+    let yPos = yStart + 20;
 
     // Column 1
     doc.setFont('helvetica', 'bold');
     doc.text('Valor de la propiedad:', col1X, yPos);
     doc.setFont('helvetica', 'normal');
-    doc.text(`$${propertyValue.toLocaleString('es-MX')}`, col1X + 45, yPos);
+    doc.text(`$${propertyValue.toLocaleString('es-MX')}`, col1X + 50, yPos);
 
     yPos += rowHeight;
     doc.setFont('helvetica', 'bold');
     doc.text('Monto del crédito:', col1X, yPos);
     doc.setFont('helvetica', 'normal');
-    doc.text(`$${loanAmount.toLocaleString('es-MX')}`, col1X + 45, yPos);
+    doc.text(`$${loanAmount.toLocaleString('es-MX')}`, col1X + 50, yPos);
 
     yPos += rowHeight;
     doc.setFont('helvetica', 'bold');
     doc.text('Enganche:', col1X, yPos);
     doc.setFont('helvetica', 'normal');
-    doc.text(`${downPayment}%`, col1X + 45, yPos);
+    doc.text(`${downPayment}%`, col1X + 50, yPos);
 
     // Column 2
-    yPos = yStart + 18;
+    yPos = yStart + 20;
     doc.setFont('helvetica', 'bold');
     doc.text('Plazo:', col2X, yPos);
     doc.setFont('helvetica', 'normal');
-    doc.text(`${term} años`, col2X + 30, yPos);
+    doc.text(`${term} años`, col2X + 32, yPos);
 
     yPos += rowHeight;
     doc.setFont('helvetica', 'bold');
     doc.text('Ingresos brutos:', col2X, yPos);
     doc.setFont('helvetica', 'normal');
-    doc.text(`$${netIncome.toLocaleString('es-MX')}`, col2X + 30, yPos);
+    doc.text(`$${netIncome.toLocaleString('es-MX')}`, col2X + 32, yPos);
 
     yPos += rowHeight;
     doc.setFont('helvetica', 'bold');
     doc.text('Ubicación:', col2X, yPos);
     doc.setFont('helvetica', 'normal');
-    doc.text(`${searchData?.state || 'N/A'}`, col2X + 30, yPos);
+    doc.text(`${searchData?.state || 'N/A'}`, col2X + 32, yPos);
 
     // Prepare table data (All products)
-    const tableData = products.map((product, index) => [
-      `${index + 1}`,
-      product.bank,
-      product.product,
-      `${rateType === 'min' ? product.annualRate.toFixed(2) : product.maxAnnualRate.toFixed(2)}%`,
-      `$${Math.round(product.monthlyPayment).toLocaleString('es-MX')}`,
-      `${product.cat.toFixed(2)}%`,
-      `${((product.lifeInsurance || 0) * 1000).toFixed(2)} ppm`,
-      `${((product.damageInsurance || 0) * 1000).toFixed(2)} ppm`,
-      `${product.openingCommission}%`,
-      `$${Math.round(product.totalCost || 0).toLocaleString('es-MX')}`,
-    ]);
+    const tableData = products.map((product, index) => {
+      // Calcular seguros en pesos
+      const seguroVidaMensual = Math.round(loanAmount * (product.lifeInsurance || 0));
+      const seguroDanosMensual = Math.round(propertyValue * (product.damageInsurance || 0));
 
-    // Section title for results
-    const tableStartY = yStart + 58;
+      return [
+        `${index + 1}`,
+        product.bank,
+        product.product,
+        `${rateType === 'min' ? product.annualRate.toFixed(2) : product.maxAnnualRate.toFixed(2)}%`,
+        `$${Math.round(product.monthlyPayment).toLocaleString('es-MX')}`,
+        `${product.cat.toFixed(2)}%`,
+        `$${seguroVidaMensual.toLocaleString('es-MX')}`,
+        `$${seguroDanosMensual.toLocaleString('es-MX')}`,
+        `${product.openingCommission}%`,
+        `$${Math.round(product.totalCost || 0).toLocaleString('es-MX')}`,
+      ];
+    });
+
+    // Section title for results (con más separación)
+    const tableStartY = yStart + 62;
     doc.setFillColor(255, 145, 77);
-    doc.roundedRect(15, tableStartY, pageWidth - 30, 10, 2, 2, 'F');
+    doc.roundedRect(margin, tableStartY, pageWidth - (margin * 2), 12, 2, 2, 'F');
     doc.setFontSize(11);
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
-    doc.text('Opciones de Crédito Hipotecario', 20, tableStartY + 7);
+    doc.text('Opciones de Crédito Hipotecario', margin + 5, tableStartY + 8);
 
-    // Add table
+    // Add table (con más separación)
     autoTable(doc, {
-      startY: tableStartY + 15,
+      startY: tableStartY + 18,
       head: [['#', 'Banco', 'Producto', 'Tasa', 'Pago Mensual', 'CAT', 'Seg. Vida', 'Seg. Daños', 'Com. Apert.', 'Costo Total']],
       body: tableData,
       theme: 'striped',
       headStyles: {
         fillColor: [68, 44, 212],
         textColor: 255,
-        fontSize: 8,
+        fontSize: 9,
         fontStyle: 'bold',
         halign: 'center',
+        cellPadding: 3,
       },
       bodyStyles: {
-        fontSize: 7,
+        fontSize: 8,
         textColor: [15, 23, 42],
-        cellPadding: 2,
+        cellPadding: 3,
+        lineColor: [226, 232, 240],
+        lineWidth: 0.1,
       },
       alternateRowStyles: {
         fillColor: [248, 250, 252],
@@ -582,7 +604,7 @@ export default function MortgageSimulatorPage() {
         8: { cellWidth: 13, halign: 'center' },
         9: { cellWidth: 24, halign: 'right', fontStyle: 'bold' },
       },
-      margin: { left: 15, right: 15 },
+      margin: { left: margin, right: margin, top: 10, bottom: 20 },
       didDrawPage: (data) => {
         // Add watermark to each new page
         if (data.pageNumber > 1) {
@@ -591,27 +613,27 @@ export default function MortgageSimulatorPage() {
       },
     });
 
-    // Footer notes
+    // Footer notes (con más separación y mejor alineación)
     const finalY = (doc as any).lastAutoTable.finalY || tableStartY + 100;
 
     // Important notes box
     doc.setFillColor(255, 251, 235);
-    doc.roundedRect(15, finalY + 10, pageWidth - 30, 24, 3, 3, 'F');
+    doc.roundedRect(margin, finalY + 12, pageWidth - (margin * 2), 28, 3, 3, 'F');
     doc.setDrawColor(255, 193, 7);
     doc.setLineWidth(0.5);
-    doc.roundedRect(15, finalY + 10, pageWidth - 30, 24, 3, 3, 'S');
+    doc.roundedRect(margin, finalY + 12, pageWidth - (margin * 2), 28, 3, 3, 'S');
 
-    doc.setFontSize(9);
+    doc.setFontSize(10);
     doc.setTextColor(180, 83, 9);
     doc.setFont('helvetica', 'bold');
-    doc.text('⚠ Notas Importantes:', 20, finalY + 17);
+    doc.text('⚠ Notas Importantes:', margin + 5, finalY + 19);
 
-    doc.setFontSize(7.5);
+    doc.setFontSize(8);
     doc.setTextColor(92, 53, 0);
     doc.setFont('helvetica', 'normal');
-    doc.text('• El CAT mostrado es una aproximación. Consulta el CAT oficial y vigencia con cada banco.', 20, finalY + 22);
-    doc.text('• Los seguros son variables y se calculan sobre el saldo insoluto. El pago mensual disminuye con el tiempo.', 20, finalY + 27);
-    doc.text('• Gastos notariales varían del 5%-9% según estado y municipio. Incluyen impuestos, honorarios y gestiones.', 20, finalY + 32);
+    doc.text('• El CAT mostrado es una aproximación. Consulta el CAT oficial y vigencia con cada banco.', margin + 5, finalY + 25);
+    doc.text('• Los seguros son variables y se calculan sobre el saldo insoluto. El pago mensual disminuye con el tiempo.', margin + 5, finalY + 30);
+    doc.text('• Gastos notariales varían del 5%-9% según estado y municipio. Incluyen impuestos, honorarios y gestiones.', margin + 5, finalY + 35);
 
     // Footer with generation date
     const pageCount = (doc as any).internal.getNumberOfPages();
@@ -620,30 +642,43 @@ export default function MortgageSimulatorPage() {
 
       // Footer bar
       doc.setFillColor(68, 44, 212);
-      doc.rect(0, pageHeight - 15, pageWidth, 15, 'F');
+      doc.rect(0, pageHeight - 18, pageWidth, 18, 'F');
 
-      doc.setFontSize(7);
+      // Logo en footer
+      if (logoImg && i === 1) {
+        doc.addImage(logoImg, 'PNG', margin, pageHeight - 15, 25, 12);
+      }
+
+      doc.setFontSize(8);
       doc.setTextColor(224, 231, 255);
       doc.setFont('helvetica', 'normal');
       doc.text(
-        `Generado el ${new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' })} | OIKY Simulador Hipotecario`,
+        `Generado: ${new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' })}`,
         pageWidth / 2,
-        pageHeight - 8,
+        pageHeight - 10,
         { align: 'center' }
       );
 
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
       doc.text(
         `Página ${i} de ${pageCount}`,
-        pageWidth - 15,
-        pageHeight - 8,
+        pageWidth - margin - 3,
+        pageHeight - 10,
         { align: 'right' }
       );
+
+      doc.setFontSize(7);
+      doc.setTextColor(200, 210, 255);
+      doc.text('OIKY Simulador Hipotecario', pageWidth / 2, pageHeight - 5, { align: 'center' });
     }
 
     // Save PDF
-    doc.save(`Comparativa_Hipotecaria_OIKY_${new Date().getTime()}.pdf`);
+    doc.save(`Comparativa_Hipotecaria_OIKY_${new Date().toLocaleDateString('es-MX')}.pdf`);
+
+    // Mostrar snackbar de éxito
+    setSnackbar({ open: true, message: 'PDF descargado exitosamente', severity: 'success' });
   };
 
   return (
@@ -907,8 +942,7 @@ export default function MortgageSimulatorPage() {
                   textShadow: '0 1px 3px rgba(0,0,0,0.3)',
                 }}
               >
-                Mensualidad total, costos iniciales y CAT aproximado con datos y vigencias por banco.
-                Descarga tu comparativa o chatea con un asesor verificado.
+                Tu aliado número uno en bienes raíces e hipotecas en México. Encontramos la casa de tus sueños y el mejor crédito para hacerla realidad.
               </Typography>
               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 4 }}>
                 <Button
@@ -1208,81 +1242,145 @@ export default function MortgageSimulatorPage() {
         </Box>
       )}
 
-      {/* CTA Section */}
+      {/* CTA Section - Dinámica según estado de simulación */}
       <Box sx={{ py: { xs: 10, md: 14 }, backgroundColor: 'white' }}>
         <Container maxWidth="md" sx={{ textAlign: 'center' }}>
-          <Typography variant="h2" sx={{ fontSize: { xs: '2rem', md: '2.75rem' }, fontWeight: 800, color: '#0f172a', mb: 3 }}>
-            Descarga tu comparativa y recibe asesoría
-          </Typography>
-          <Typography variant="body1" sx={{ fontSize: '1.2rem', color: '#64748b', mb: 5 }}>
-            Descarga un PDF con todos tus resultados y conéctate por WhatsApp con un asesor verificado.
-          </Typography>
-          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 3, justifyContent: 'center' }}>
-            <Button
-              onClick={handleDownloadPDF}
-              variant="contained"
-              size="large"
-              sx={{
-                py: 2,
-                px: 5,
-                backgroundColor: '#442cd4',
-                borderRadius: 25,
-                textTransform: 'none',
-                fontWeight: 700,
-                fontSize: '1.1rem',
-                boxShadow: '0 4px 14px rgba(68, 44, 212, 0.3)',
-                '&:hover': {
-                  backgroundColor: '#3622a0',
-                  boxShadow: '0 6px 20px rgba(68, 44, 212, 0.4)',
-                },
-              }}
-              startIcon={<Typography>📥</Typography>}
-            >
-              Descargar PDF
-            </Button>
-            <Button
-              component="a"
-              href="https://wa.me/5255307620231"
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="contained"
-              size="large"
-              sx={{
-                py: 2,
-                px: 5,
-                backgroundColor: '#22c55e',
-                borderRadius: 25,
-                textTransform: 'none',
-                fontWeight: 700,
-                fontSize: '1.1rem',
-                boxShadow: '0 4px 14px rgba(34, 197, 94, 0.3)',
-                '&:hover': {
-                  backgroundColor: '#16a34a',
-                  boxShadow: '0 6px 20px rgba(34, 197, 94, 0.4)',
-                },
-              }}
-              startIcon={<Typography>💬</Typography>}
-            >
-              Continuar en WhatsApp
-            </Button>
-          </Box>
+          {products.length > 0 ? (
+            <>
+              <Typography variant="h2" sx={{ fontSize: { xs: '2rem', md: '2.75rem' }, fontWeight: 800, color: '#0f172a', mb: 3 }}>
+                Descarga tu comparativa y recibe asesoría
+              </Typography>
+              <Typography variant="body1" sx={{ fontSize: '1.2rem', color: '#64748b', mb: 5 }}>
+                Descarga un PDF con todos tus resultados y conéctate por WhatsApp con un asesor verificado.
+              </Typography>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 3, justifyContent: 'center' }}>
+                <Button
+                  onClick={handleDownloadPDF}
+                  variant="contained"
+                  size="large"
+                  sx={{
+                    py: 2,
+                    px: 5,
+                    backgroundColor: '#442cd4',
+                    borderRadius: 25,
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: '1.1rem',
+                    boxShadow: '0 4px 14px rgba(68, 44, 212, 0.3)',
+                    '&:hover': {
+                      backgroundColor: '#3622a0',
+                      boxShadow: '0 6px 20px rgba(68, 44, 212, 0.4)',
+                    },
+                  }}
+                  startIcon={<Typography>📥</Typography>}
+                >
+                  Descargar PDF
+                </Button>
+                <Button
+                  component="a"
+                  href="https://wa.me/5255307620231"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  variant="contained"
+                  size="large"
+                  sx={{
+                    py: 2,
+                    px: 5,
+                    backgroundColor: '#22c55e',
+                    borderRadius: 25,
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: '1.1rem',
+                    boxShadow: '0 4px 14px rgba(34, 197, 94, 0.3)',
+                    '&:hover': {
+                      backgroundColor: '#16a34a',
+                      boxShadow: '0 6px 20px rgba(34, 197, 94, 0.4)',
+                    },
+                  }}
+                  startIcon={<Typography>💬</Typography>}
+                >
+                  Continuar en WhatsApp
+                </Button>
+              </Box>
+            </>
+          ) : (
+            <>
+              <Typography variant="h2" sx={{ fontSize: { xs: '2rem', md: '2.75rem' }, fontWeight: 800, color: '#0f172a', mb: 3 }}>
+                Compara y descarga tu análisis hipotecario
+              </Typography>
+              <Typography variant="body1" sx={{ fontSize: '1.2rem', color: '#64748b', mb: 5 }}>
+                Usa nuestro simulador para comparar las mejores opciones de crédito hipotecario. Obtendrás un análisis detallado que podrás descargar en PDF y compartir con tu asesor.
+              </Typography>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 3, justifyContent: 'center' }}>
+                <Button
+                  onClick={() => {
+                    const simulatorSection = document.getElementById('simulador');
+                    if (simulatorSection) {
+                      simulatorSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  }}
+                  variant="contained"
+                  size="large"
+                  sx={{
+                    py: 2,
+                    px: 5,
+                    backgroundColor: '#442cd4',
+                    borderRadius: 25,
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: '1.1rem',
+                    boxShadow: '0 4px 14px rgba(68, 44, 212, 0.3)',
+                    '&:hover': {
+                      backgroundColor: '#3622a0',
+                      boxShadow: '0 6px 20px rgba(68, 44, 212, 0.4)',
+                    },
+                  }}
+                  startIcon={<Typography>🧮</Typography>}
+                >
+                  Ir al simulador
+                </Button>
+                <Button
+                  component="a"
+                  href="https://wa.me/5255307620231"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  variant="contained"
+                  size="large"
+                  sx={{
+                    py: 2,
+                    px: 5,
+                    backgroundColor: '#22c55e',
+                    borderRadius: 25,
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: '1.1rem',
+                    boxShadow: '0 4px 14px rgba(34, 197, 94, 0.3)',
+                    '&:hover': {
+                      backgroundColor: '#16a34a',
+                      boxShadow: '0 6px 20px rgba(34, 197, 94, 0.4)',
+                    },
+                  }}
+                  startIcon={<Typography>💬</Typography>}
+                >
+                  Continuar en WhatsApp
+                </Button>
+              </Box>
+            </>
+          )}
         </Container>
       </Box>
 
-      {/* FAQs Section */}
-      <Box id="faqs" sx={{ py: { xs: 10, md: 14 }, backgroundColor: '#f8fafc' }}>
-        <Container maxWidth="xl">
-          <Box sx={{ textAlign: 'center', mb: 10 }}>
+      {/* FAQs Section - Accordion */}
+      <Box id="faqs" sx={{ py: { xs: 8, md: 10 }, backgroundColor: '#f8fafc' }}>
+        <Container maxWidth="lg">
+          <Box sx={{ textAlign: 'center', mb: 6 }}>
             <Typography
               variant="h2"
               sx={{
-                fontSize: { xs: '2rem', md: '2.75rem' },
+                fontSize: { xs: '2rem', md: '2.5rem' },
                 fontWeight: 800,
                 color: '#0f172a',
-                mb: 2,
-                background: 'linear-gradient(135deg, #442cd4 0%, #6b46f0 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
+                mb: 1.5,
               }}
             >
               Preguntas frecuentes
@@ -1291,7 +1389,7 @@ export default function MortgageSimulatorPage() {
               variant="body1"
               sx={{
                 color: '#64748b',
-                fontSize: '1.1rem',
+                fontSize: '1rem',
                 maxWidth: '600px',
                 mx: 'auto',
               }}
@@ -1299,16 +1397,7 @@ export default function MortgageSimulatorPage() {
               Resolvemos tus dudas sobre el simulador hipotecario
             </Typography>
           </Box>
-          <Grid
-            container
-            spacing={{ xs: 3, sm: 4, md: 4 }}
-            sx={{
-              maxWidth: '1400px',
-              mx: 'auto',
-              justifyContent: 'center',
-              alignItems: 'stretch',
-            }}
-          >
+          <Box sx={{ maxWidth: '900px', mx: 'auto' }}>
             {[
               {
                 q: 'Pagos Únicos (Al inicio)',
@@ -1429,109 +1518,94 @@ export default function MortgageSimulatorPage() {
                 icon: '⚖️',
               },
             ].map((faq, index) => (
-              <Grid item xs={12} md={6} key={index} sx={{ display: 'flex', width: '100%' }}>
-                <Box
+              <Accordion
+                key={index}
+                sx={{
+                  mb: 1.5,
+                  backgroundColor: 'white',
+                  borderRadius: '12px !important',
+                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
+                  border: '1px solid #e2e8f0',
+                  '&:before': {
+                    display: 'none',
+                  },
+                  '&.Mui-expanded': {
+                    margin: '0 0 12px 0 !important',
+                    boxShadow: '0 4px 16px rgba(68, 44, 212, 0.12)',
+                    borderColor: '#442cd4',
+                  },
+                }}
+              >
+                <AccordionSummary
+                  expandIcon={<ExpandMoreIcon sx={{ color: '#442cd4' }} />}
                   sx={{
-                    position: 'relative',
-                    p: 2.5,
-                    backgroundColor: 'white',
-                    borderRadius: 3,
-                    boxShadow: '0 4px 16px rgba(68, 44, 212, 0.08)',
-                    border: '2px solid transparent',
-                    height: { xs: 'auto', md: '220px' },
-                    width: '100%',
-                    overflow: 'auto',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    '&:hover': {
-                      borderColor: '#442cd4',
-                      boxShadow: '0 12px 32px rgba(68, 44, 212, 0.15)',
-                      transform: 'translateY(-4px)',
-                      '& .faq-icon': {
-                        transform: 'scale(1.1) rotate(5deg)',
-                      },
+                    minHeight: '56px',
+                    '&.Mui-expanded': {
+                      minHeight: '56px',
+                      borderBottom: '1px solid #e2e8f0',
                     },
-                    '&::before': {
-                      content: '""',
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: '4px',
-                      background: 'linear-gradient(90deg, #442cd4 0%, #ff914d 100%)',
-                      opacity: 0,
-                      transition: 'opacity 0.3s ease',
-                    },
-                    '&:hover::before': {
-                      opacity: 1,
+                    '& .MuiAccordionSummary-content': {
+                      my: 1.5,
+                      alignItems: 'center',
+                      gap: 2,
                     },
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, mb: 1 }}>
-                    <Box
-                      className="faq-icon"
-                      sx={{
-                        fontSize: '1.8rem',
-                        minWidth: '40px',
-                        height: '40px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: 'rgba(68, 44, 212, 0.08)',
-                        borderRadius: '10px',
-                        transition: 'transform 0.3s ease',
-                      }}
-                    >
-                      {faq.icon}
-                    </Box>
-                    <Box sx={{ flex: 1 }}>
-                      <Typography
-                        variant="h6"
-                        sx={{
-                          fontWeight: 700,
-                          color: '#0f172a',
-                          fontSize: '0.95rem',
-                          lineHeight: 1.3,
-                          mb: 1,
-                        }}
-                      >
-                        {faq.q}
-                      </Typography>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-                        {faq.a.map((item: { label: string; value: string }, idx: number) => (
-                          <Box key={idx} sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-                            <Typography
-                              variant="body2"
-                              sx={{
-                                color: '#442cd4',
-                                fontWeight: 700,
-                                fontSize: '0.7rem',
-                                minWidth: 'fit-content',
-                                flexShrink: 0,
-                              }}
-                            >
-                              {item.label}
-                            </Typography>
-                            <Typography
-                              variant="body2"
-                              sx={{
-                                color: '#64748b',
-                                lineHeight: 1.4,
-                                fontSize: '0.7rem',
-                              }}
-                            >
-                              {item.value}
-                            </Typography>
-                          </Box>
-                        ))}
+                  <Typography
+                    sx={{
+                      fontSize: '1.5rem',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {faq.icon}
+                  </Typography>
+                  <Typography
+                    sx={{
+                      fontWeight: 600,
+                      color: '#0f172a',
+                      fontSize: '1rem',
+                    }}
+                  >
+                    {faq.q}
+                  </Typography>
+                </AccordionSummary>
+                <AccordionDetails
+                  sx={{
+                    pt: 2,
+                    pb: 3,
+                    px: 3,
+                  }}
+                >
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                    {faq.a.map((item: { label: string; value: string }, idx: number) => (
+                      <Box key={idx} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+                        <Typography
+                          sx={{
+                            color: '#442cd4',
+                            fontWeight: 700,
+                            fontSize: '0.85rem',
+                            minWidth: 'fit-content',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {item.label}
+                        </Typography>
+                        <Typography
+                          sx={{
+                            color: '#475569',
+                            lineHeight: 1.6,
+                            fontSize: '0.9rem',
+                          }}
+                        >
+                          {item.value}
+                        </Typography>
                       </Box>
-                    </Box>
+                    ))}
                   </Box>
-                </Box>
-              </Grid>
+                </AccordionDetails>
+              </Accordion>
             ))}
-          </Grid>
+          </Box>
         </Container>
       </Box>
 
@@ -1737,6 +1811,140 @@ export default function MortgageSimulatorPage() {
                   }}
                 />
               ))}
+            </Box>
+          </Box>
+        </Container>
+      </Box>
+
+      {/* Newsletter Section - Minimalista */}
+      <Box
+        sx={{
+          py: { xs: 4, md: 5 },
+          backgroundColor: '#f8fafc',
+        }}
+      >
+        <Container maxWidth="lg">
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', md: 'row' },
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 3,
+            }}
+          >
+            {/* Texto */}
+            <Box sx={{ flex: 1 }}>
+              <Typography
+                variant="h5"
+                sx={{
+                  fontWeight: 700,
+                  color: '#0f172a',
+                  mb: 0.5,
+                  fontSize: { xs: '1.25rem', md: '1.5rem' },
+                }}
+              >
+                Recibe las mejores tasas en tu correo
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: '#64748b',
+                  fontSize: '0.95rem',
+                }}
+              >
+                Novedades sobre créditos hipotecarios y propiedades
+              </Typography>
+            </Box>
+
+            {/* Formulario inline */}
+            <Box
+              component="form"
+              onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                const email = formData.get('email') as string;
+
+                if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                  setSnackbar({ open: true, message: 'Por favor ingresa un correo electrónico válido', severity: 'error' });
+                  return;
+                }
+
+                try {
+                  const response = await fetch('/api/newsletter', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email }),
+                  });
+
+                  const data = await response.json();
+
+                  if (response.ok && data.success) {
+                    setSnackbar({ open: true, message: '¡Gracias por suscribirte!', severity: 'success' });
+                    (e.target as HTMLFormElement).reset();
+                  } else {
+                    setSnackbar({ open: true, message: data.error || 'Error al registrar tu suscripción.', severity: 'error' });
+                  }
+                } catch (error) {
+                  console.error('Error:', error);
+                  setSnackbar({ open: true, message: 'Error de conexión. Intenta más tarde.', severity: 'error' });
+                }
+              }}
+              sx={{
+                display: 'flex',
+                gap: 1.5,
+                width: { xs: '100%', md: 'auto' },
+              }}
+            >
+              <Box
+                component="input"
+                type="email"
+                name="email"
+                placeholder="tu@correo.com"
+                required
+                sx={{
+                  px: 2.5,
+                  py: 1.5,
+                  fontSize: '0.95rem',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 1.5,
+                  outline: 'none',
+                  transition: 'all 0.2s ease',
+                  fontFamily: 'inherit',
+                  width: { xs: '100%', md: '280px' },
+                  backgroundColor: 'white',
+                  '&:focus': {
+                    borderColor: '#442cd4',
+                    boxShadow: '0 0 0 3px rgba(68, 44, 212, 0.08)',
+                  },
+                  '&::placeholder': {
+                    color: '#94a3b8',
+                  },
+                }}
+              />
+              <Button
+                type="submit"
+                variant="contained"
+                sx={{
+                  px: 3,
+                  py: 1.5,
+                  backgroundColor: '#442cd4',
+                  color: 'white',
+                  fontWeight: 600,
+                  fontSize: '0.95rem',
+                  textTransform: 'none',
+                  borderRadius: 1.5,
+                  boxShadow: 'none',
+                  transition: 'all 0.2s ease',
+                  whiteSpace: 'nowrap',
+                  '&:hover': {
+                    backgroundColor: '#3622a0',
+                    boxShadow: '0 2px 8px rgba(68, 44, 212, 0.3)',
+                  },
+                }}
+              >
+                Suscribirme
+              </Button>
             </Box>
           </Box>
         </Container>
@@ -2346,6 +2554,45 @@ export default function MortgageSimulatorPage() {
           sx={{ width: '100%' }}
         >
           ¡Selección confirmada! Recibirás un correo con los detalles.
+        </Alert>
+      </Snackbar>
+
+      {/* General Snackbar for notifications */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={5000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+        anchorOrigin={{
+          vertical: 'top',
+          horizontal: snackbar.severity === 'error' ? 'right' : 'center'
+        }}
+        sx={{
+          mt: 8,
+          '& .MuiSnackbarContent-root': {
+            minWidth: '400px',
+          },
+        }}
+      >
+        <Alert
+          onClose={() => setSnackbar({ ...snackbar, open: false })}
+          severity={snackbar.severity}
+          variant="filled"
+          sx={{
+            width: '100%',
+            minWidth: { xs: '320px', sm: '420px' },
+            fontSize: '1rem',
+            fontWeight: 500,
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
+            '& .MuiAlert-icon': {
+              fontSize: '1.5rem',
+            },
+            '& .MuiAlert-message': {
+              fontSize: '1rem',
+              py: 0.5,
+            },
+          }}
+        >
+          {snackbar.message}
         </Alert>
       </Snackbar>
 

@@ -48,6 +48,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
   const [municipios, setMunicipios] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const [privacyExpanded, setPrivacyExpanded] = useState(false);
 
   const {
     control,
@@ -515,7 +516,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                           }}
                         >
                           <MenuItem value="">
-                            <em>Selecciona tu estado</em>
+                            <em style={{ color: '#64748b', fontStyle: 'normal' }}>Selecciona tu estado</em>
                           </MenuItem>
                           {Object.keys(estadosMunicipios).sort().map((estado) => (
                             <MenuItem key={estado} value={estado}>
@@ -581,7 +582,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                             }}
                           >
                             <MenuItem value="">
-                              <em>Selecciona tu municipio</em>
+                              <em style={{ color: '#64748b', fontStyle: 'normal' }}>Selecciona tu municipio</em>
                             </MenuItem>
                             {municipios.map((municipio) => (
                               <MenuItem key={municipio} value={municipio}>
@@ -632,7 +633,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                     }
                     label={
                       <Typography variant="body2" sx={{ color: '#333', fontSize: '0.95rem' }}>
-                        Acepto los{' '}
+                        Acepto los Términos y Condiciones, el Aviso de Privacidad y autorizo el uso de mi información para fines de marketing y comunicación de productos relacionados.{' '}
                         <Typography
                           component="span"
                           variant="body2"
@@ -647,26 +648,8 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                             cursor: 'pointer',
                           }}
                         >
-                          Términos y Condiciones
+                          Descargo de responsabilidad
                         </Typography>
-                        , el{' '}
-                        <Typography
-                          component="span"
-                          variant="body2"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setTermsModalOpen(true);
-                          }}
-                          sx={{
-                            fontWeight: 600,
-                            color: '#442cd4',
-                            textDecoration: 'underline',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          Aviso de Privacidad
-                        </Typography>
-                        {' '}y autorizo el uso de mi información para fines de marketing y comunicación de productos relacionadosy
                       </Typography>
                     }
                   />
@@ -810,7 +793,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
         </Box>
       </Container>
 
-      {/* Terms and Conditions Modal */}
+      {/* Descargo de responsabilidad Modal */}
       <Dialog
         open={termsModalOpen}
         onClose={() => setTermsModalOpen(false)}
@@ -819,7 +802,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
         scroll="paper"
       >
         <DialogTitle sx={{ backgroundColor: '#442cd4', color: 'white', position: 'relative', pr: 6 }}>
-          Términos y Condiciones
+          Descargo de responsabilidad
           <IconButton
             onClick={() => setTermsModalOpen(false)}
             sx={{
@@ -833,29 +816,130 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
           </IconButton>
         </DialogTitle>
         <DialogContent dividers sx={{ p: 3 }}>
-          {/* Disclaimer */}
-          <Box sx={{ backgroundColor: '#fff3cd', p: 2.5, borderRadius: 2, border: '1px solid #ffc107', mb: 3 }}>
-            <Typography variant="h6" sx={{ color: '#856404', fontWeight: 700, mb: 1.5 }}>
-              ⚠️ Descargo de responsabilidad
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#856404', mb: 1.5, lineHeight: 1.6 }}>
-              La información mostrada (tasas, comisiones, seguros y CAT) proviene de productos bancarios y se actualiza periódicamente; puede variar sin previo aviso y según la ubicación.
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#856404', mb: 1.5, lineHeight: 1.6 }}>
-              Los cálculos son estimaciones con fines informativos, basadas en los datos que ingreses (precio, enganche, plazo, etc.) y en supuestos estándar (p. ej., pagos mensuales y redondeo a dos decimales).
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#856404', mb: 1.5, lineHeight: 1.6 }}>
-              <strong>Esto no constituye una oferta, recomendación financiera ni aprobación de crédito.</strong> La aprobación y las condiciones finales (monto, tasa, seguros, comisiones, CAT) dependen de tu situación personal y de las políticas del banco.
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#856404', mb: 1.5, lineHeight: 1.6 }}>
-              En caso de discrepancias, prevalecen los términos del banco. Para una evaluación formal, solicita una pre-calificación/pre-aprobación directamente con la institución o a través de un asesor hipotecario profesional.
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#856404', lineHeight: 1.6 }}>
-              OIKY no es una institución financiera y no otorga créditos; esta herramienta es gratuita para nuestros usuarios.
-            </Typography>
+          <Typography variant="body1" sx={{ color: '#0f172a', fontWeight: 600, mb: 3, fontSize: '1rem' }}>
+            "¿Cómo interpretar esto?"
+          </Typography>
+
+          {/* Sobre la información */}
+          <Typography variant="subtitle1" sx={{ color: '#0f172a', fontWeight: 700, mb: 1.5 }}>
+            Sobre la información
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#475569', mb: 3, lineHeight: 1.7 }}>
+            Esta herramienta muestra tasas, comisiones, seguros y CAT de productos bancarios que OIKY recopila y actualiza periódicamente de la información oficial que publican los bancos. Aunque buscamos precisión, la oferta de cada banco puede cambiar sin previo aviso y puede depender de la ciudad/estado.
+          </Typography>
+
+          {/* Carácter informativo */}
+          <Typography variant="subtitle1" sx={{ color: '#0f172a', fontWeight: 700, mb: 1.5 }}>
+            Carácter informativo
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#475569', mb: 3, lineHeight: 1.7 }}>
+            Los resultados son estimaciones basadas en los datos que proporcionas y en supuestos de cálculo razonables (pagos mensuales, redondeo a dos decimales, seguros y comisiones estimadas). El CAT se muestra como referencia comparativa entre opciones y no sustituye una cotización formal.
+          </Typography>
+
+          {/* No es oferta ni aprobación */}
+          <Typography variant="subtitle1" sx={{ color: '#0f172a', fontWeight: 700, mb: 1.5 }}>
+            No es oferta ni aprobación
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#475569', mb: 3, lineHeight: 1.7 }}>
+            El simulador no constituye una oferta, consejo financiero ni aprobación de crédito. La aprobación, los montos y las condiciones finales dependen de tu perfil (ingresos, historial crediticio, aforo, etc.) y de las políticas vigentes de cada banco. La decisión final corresponde exclusivamente a cada institución financiera.
+          </Typography>
+
+          {/* Si deseas continuar */}
+          <Typography variant="subtitle1" sx={{ color: '#0f172a', fontWeight: 700, mb: 1.5 }}>
+            Si deseas continuar
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#475569', mb: 3, lineHeight: 1.7 }}>
+            Solicita una pre-calificación/pre-aprobación con el banco de tu preferencia o contacta a un asesor hipotecario profesional (ya sea de tu elección o un asesor verificado en OIKY).
+          </Typography>
+
+          {/* Notas adicionales */}
+          <Typography variant="subtitle1" sx={{ color: '#0f172a', fontWeight: 700, mb: 1.5 }}>
+            Notas adicionales
+          </Typography>
+          <Box component="ul" sx={{ color: '#475569', mb: 3, pl: 3, '& li': { mb: 1.5, lineHeight: 1.7 } }}>
+            <li>
+              <Typography variant="body2" component="span">
+                Es posible que algunos productos no estén disponibles en todas las ubicaciones.
+              </Typography>
+            </li>
+            <li>
+              <Typography variant="body2" component="span">
+                El monto de los gastos notariales es solo un promedio del 6% para obtener un estimado. En México los gastos notariales van del 5% al 9% aproximadamente según el Estado y Municipio en que te encuentres.
+              </Typography>
+            </li>
+            <li>
+              <Typography variant="body2" component="span">
+                Los importes de seguros y comisiones pueden variar según la propiedad y el perfil del solicitante.
+              </Typography>
+            </li>
+            <li>
+              <Typography variant="body2" component="span">
+                OIKY no otorga créditos; esta herramienta es gratuita para los usuarios.
+              </Typography>
+            </li>
+            <li>
+              <Typography variant="body2" component="span">
+                Consulta nuestro{' '}
+                <Typography
+                  component="span"
+                  onClick={() => setPrivacyExpanded(!privacyExpanded)}
+                  sx={{
+                    color: '#442cd4',
+                    fontWeight: 600,
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                    '&:hover': {
+                      color: '#3622a0',
+                    },
+                  }}
+                >
+                  Aviso de Privacidad
+                </Typography>
+              </Typography>
+            </li>
           </Box>
 
-      
+          {/* Aviso de Privacidad - Sección desplegable */}
+          {privacyExpanded && (
+            <Box
+              sx={{
+                backgroundColor: '#f8fafc',
+                p: 3,
+                borderRadius: 2,
+                border: '2px solid #e2e8f0',
+                mt: 2,
+                mb: 3,
+                animation: 'fadeIn 0.3s ease-in',
+                '@keyframes fadeIn': {
+                  from: { opacity: 0, transform: 'translateY(-10px)' },
+                  to: { opacity: 1, transform: 'translateY(0)' },
+                },
+              }}
+            >
+              <Typography variant="h6" sx={{ color: '#442cd4', fontWeight: 700, mb: 2 }}>
+                Aviso de Privacidad
+              </Typography>
+              <Typography variant="body2" sx={{ color: '#475569', mb: 1.5, lineHeight: 1.7 }}>
+                La información mostrada (tasas, comisiones, seguros y CAT) proviene de productos bancarios y se actualiza periódicamente; puede variar sin previo aviso y según la ubicación.
+              </Typography>
+              <Typography variant="body2" sx={{ color: '#475569', mb: 1.5, lineHeight: 1.7 }}>
+                Los cálculos son estimaciones con fines informativos, basadas en los datos que ingreses (precio, enganche, plazo, etc.) y en supuestos estándar (p. ej., pagos mensuales y redondeo a dos decimales).
+              </Typography>
+              <Typography variant="body2" sx={{ color: '#475569', mb: 1.5, lineHeight: 1.7 }}>
+                <strong>Esto no constituye una oferta, recomendación financiera ni aprobación de crédito.</strong> La aprobación y las condiciones finales (monto, tasa, seguros, comisiones, CAT) dependen de tu situación personal y de las políticas del banco.
+              </Typography>
+              <Typography variant="body2" sx={{ color: '#475569', mb: 1.5, lineHeight: 1.7 }}>
+                En caso de discrepancias, prevalecen los términos del banco. Para una evaluación formal, solicita una pre-calificación/pre-aprobación directamente con la institución o a través de un asesor hipotecario profesional.
+              </Typography>
+              <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.7 }}>
+                OIKY no es una institución financiera y no otorga créditos; esta herramienta es gratuita para nuestros usuarios.
+              </Typography>
+            </Box>
+          )}
+
+          <Typography variant="body2" sx={{ color: '#64748b', fontStyle: 'italic', mt: 3, textAlign: 'center' }}>
+            Última actualización de productos: {new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' })}
+          </Typography>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
           <Button
@@ -868,7 +952,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
               },
             }}
           >
-            Cerrar
+            Entendido
           </Button>
         </DialogActions>
       </Dialog>
