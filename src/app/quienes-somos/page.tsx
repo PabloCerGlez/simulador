@@ -1271,6 +1271,181 @@ export default function QuienesSomosPage() {
         </Container>
       </Box>
 
+      {/* Newsletter Section */}
+      <Box
+        id="newsletter-section"
+        className="animate-on-scroll"
+        sx={{
+          py: { xs: 8, md: 10 },
+          background: 'linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%)',
+          opacity: isVisible['newsletter-section'] ? 1 : 0,
+          transform: isVisible['newsletter-section'] ? 'translateY(0)' : 'translateY(40px)',
+          transition: 'all 0.8s ease-out',
+        }}
+      >
+        <Container maxWidth="md">
+          <Box sx={{ textAlign: 'center', mb: 4 }}>
+            <Box
+              sx={{
+                display: 'inline-block',
+                px: 3,
+                py: 1,
+                backgroundColor: 'rgba(68, 44, 212, 0.1)',
+                borderRadius: 20,
+                mb: 2,
+              }}
+            >
+              <Typography
+                sx={{
+                  color: '#442cd4',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.1em',
+                }}
+              >
+                Mantente Informado
+              </Typography>
+            </Box>
+            <Typography
+              variant="h3"
+              sx={{
+                fontSize: { xs: '2rem', md: '2.75rem' },
+                fontWeight: 900,
+                color: '#0f172a',
+                mb: 2,
+              }}
+            >
+              Suscríbete a nuestro newsletter
+            </Typography>
+            <Typography
+              sx={{
+                fontSize: '1.1rem',
+                color: '#475569',
+                maxWidth: '700px',
+                mx: 'auto',
+                lineHeight: 1.7,
+                mb: 4,
+              }}
+            >
+              Recibe novedades sobre créditos hipotecarios, mejores tasas del mercado y el lanzamiento de nuestra plataforma de propiedades. ¡No te pierdas nada!
+            </Typography>
+          </Box>
+
+          <Card
+            sx={{
+              p: { xs: 3, md: 5 },
+              borderRadius: 4,
+              boxShadow: '0 20px 60px rgba(68, 44, 212, 0.15)',
+              background: 'linear-gradient(135deg, #ffffff 0%, #fefefe 100%)',
+              border: '1px solid rgba(68, 44, 212, 0.1)',
+            }}
+          >
+            <Box
+              component="form"
+              onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                const email = formData.get('email') as string;
+
+                if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                  alert('Por favor ingresa un correo electrónico válido');
+                  return;
+                }
+
+                try {
+                  const response = await fetch('/api/newsletter', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email }),
+                  });
+
+                  const data = await response.json();
+
+                  if (response.ok && data.success) {
+                    alert('¡Gracias por suscribirte! Te mantendremos informado.');
+                    (e.target as HTMLFormElement).reset();
+                  } else {
+                    alert(data.error || 'Error al registrar tu suscripción. Intenta de nuevo.');
+                  }
+                } catch (error) {
+                  console.error('Error:', error);
+                  alert('Error de conexión. Por favor intenta más tarde.');
+                }
+              }}
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                gap: 2,
+                alignItems: 'stretch',
+              }}
+            >
+              <Box
+                component="input"
+                type="email"
+                name="email"
+                placeholder="tucorreo@ejemplo.com"
+                required
+                sx={{
+                  flex: 1,
+                  px: 3,
+                  py: 2,
+                  fontSize: '1rem',
+                  border: '2px solid #e2e8f0',
+                  borderRadius: 2,
+                  outline: 'none',
+                  transition: 'all 0.3s ease',
+                  fontFamily: 'inherit',
+                  '&:focus': {
+                    borderColor: '#442cd4',
+                    boxShadow: '0 0 0 3px rgba(68, 44, 212, 0.1)',
+                  },
+                  '&::placeholder': {
+                    color: '#94a3b8',
+                  },
+                }}
+              />
+              <Button
+                type="submit"
+                variant="contained"
+                sx={{
+                  px: 4,
+                  py: 2,
+                  background: 'linear-gradient(135deg, #442cd4 0%, #6b46f0 100%)',
+                  color: 'white',
+                  fontWeight: 700,
+                  fontSize: '1rem',
+                  textTransform: 'none',
+                  borderRadius: 2,
+                  boxShadow: '0 4px 12px rgba(68, 44, 212, 0.3)',
+                  transition: 'all 0.3s ease',
+                  whiteSpace: 'nowrap',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #3622a0 0%, #5a38c9 100%)',
+                    boxShadow: '0 6px 16px rgba(68, 44, 212, 0.4)',
+                    transform: 'translateY(-2px)',
+                  },
+                }}
+              >
+                Suscribirme
+              </Button>
+            </Box>
+            <Typography
+              variant="caption"
+              sx={{
+                display: 'block',
+                textAlign: 'center',
+                color: '#64748b',
+                fontSize: '0.85rem',
+                mt: 2,
+              }}
+            >
+              No compartimos tu información. Puedes cancelar tu suscripción en cualquier momento.
+            </Typography>
+          </Card>
+        </Container>
+      </Box>
+
       {/* CTA Section */}
       <Box
         sx={{

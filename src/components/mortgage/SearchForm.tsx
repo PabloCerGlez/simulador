@@ -666,7 +666,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                         >
                           Aviso de Privacidad
                         </Typography>
-                        {' '}y autorizo el uso de mi información para fines de marketing y comunicación de productos relacionados
+                        {' '}y autorizo el uso de mi información para fines de marketing y comunicación de productos relacionadosy
                       </Typography>
                     }
                   />

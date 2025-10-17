@@ -386,6 +386,13 @@ export default function MortgageSimulatorPage() {
 
   const handleNavClick = (sectionId: string) => {
     setMobileMenuOpen(false);
+
+    // Navigate to about page for "Quiénes somos"
+    if (sectionId === 'about') {
+      window.location.href = '/quienes-somos';
+      return;
+    }
+
     const element = document.getElementById(sectionId);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -509,7 +516,7 @@ export default function MortgageSimulatorPage() {
 
     yPos += rowHeight;
     doc.setFont('helvetica', 'bold');
-    doc.text('Ingresos netos:', col2X, yPos);
+    doc.text('Ingresos brutos:', col2X, yPos);
     doc.setFont('helvetica', 'normal');
     doc.text(`$${netIncome.toLocaleString('es-MX')}`, col2X + 30, yPos);
 
@@ -1335,7 +1342,7 @@ export default function MortgageSimulatorPage() {
                 a: [
                   { label: '✓', value: 'Revisa tu historial crediticio (score mínimo: 650+)' },
                   { label: '✓', value: 'Ahorra al menos 20% del valor como enganche' },
-                  { label: '✓', value: 'Pago mensual no debe exceder 35% de ingresos netos' },
+                  { label: '✓', value: 'Pago mensual no debe exceder 35% de ingresos brutos' },
                   { label: '✓', value: 'Compara al menos 5 opciones diferentes' },
                   { label: '✓', value: 'Considera gastos adicionales (~$3,000-$5,000/mes)' },
                   { label: '✓', value: 'Apóyate en un asesor hipotecario profesional' },
@@ -1461,18 +1468,18 @@ export default function MortgageSimulatorPage() {
                     },
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2.5, mb: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, mb: 1 }}>
                     <Box
                       className="faq-icon"
                       sx={{
-                        fontSize: '2.5rem',
-                        minWidth: '56px',
-                        height: '56px',
+                        fontSize: '1.8rem',
+                        minWidth: '40px',
+                        height: '40px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         backgroundColor: 'rgba(68, 44, 212, 0.08)',
-                        borderRadius: '14px',
+                        borderRadius: '10px',
                         transition: 'transform 0.3s ease',
                       }}
                     >
@@ -1484,22 +1491,22 @@ export default function MortgageSimulatorPage() {
                         sx={{
                           fontWeight: 700,
                           color: '#0f172a',
-                          fontSize: '1.15rem',
-                          lineHeight: 1.4,
-                          mb: 1.5,
+                          fontSize: '0.95rem',
+                          lineHeight: 1.3,
+                          mb: 1,
                         }}
                       >
                         {faq.q}
                       </Typography>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                         {faq.a.map((item: { label: string; value: string }, idx: number) => (
-                          <Box key={idx} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+                          <Box key={idx} sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
                             <Typography
                               variant="body2"
                               sx={{
                                 color: '#442cd4',
                                 fontWeight: 700,
-                                fontSize: '0.8rem',
+                                fontSize: '0.7rem',
                                 minWidth: 'fit-content',
                                 flexShrink: 0,
                               }}
@@ -1510,8 +1517,8 @@ export default function MortgageSimulatorPage() {
                               variant="body2"
                               sx={{
                                 color: '#64748b',
-                                lineHeight: 1.6,
-                                fontSize: '0.8rem',
+                                lineHeight: 1.4,
+                                fontSize: '0.7rem',
                               }}
                             >
                               {item.value}
@@ -1956,21 +1963,14 @@ export default function MortgageSimulatorPage() {
         maxWidth="md"
         fullWidth
         scroll="paper"
+        PaperProps={{
+          sx: {
+            maxHeight: '90vh',
+            borderRadius: 3,
+          },
+        }}
       >
-        <DialogTitle sx={{ m: 0, p: 3, backgroundColor: '#f8fafc' }}>
-          <IconButton
-            onClick={() => setBlogModalOpen(false)}
-            sx={{
-              position: 'absolute',
-              right: 8,
-              top: 8,
-              color: '#64748b',
-            }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent dividers sx={{ p: 0 }}>
+        <DialogTitle sx={{ m: 0, p: 0, position: 'relative' }}>
           {selectedBlogPost && (
             <Box>
               <Box
@@ -1979,24 +1979,262 @@ export default function MortgageSimulatorPage() {
                 alt={selectedBlogPost.title}
                 sx={{
                   width: '100%',
-                  height: '350px',
+                  height: '300px',
                   objectFit: 'cover',
                 }}
               />
-              <Box sx={{ p: 5 }}>
+              <Box
+                sx={{
+                  position: 'absolute',
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  background: 'linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 50%, transparent 100%)',
+                  p: 4,
+                }}
+              >
                 <Typography
-                  variant="body1"
+                  variant="h3"
                   sx={{
-                    whiteSpace: 'pre-line',
-                    lineHeight: 1.8,
-                    color: '#334155',
-                    '& h1': { fontSize: '2rem', fontWeight: 800, color: '#0f172a', mt: 4, mb: 2 },
-                    '& h2': { fontSize: '1.5rem', fontWeight: 700, color: '#1e293b', mt: 3, mb: 1.5 },
-                    '& strong': { fontWeight: 700, color: '#0f172a' },
+                    color: 'white',
+                    fontWeight: 800,
+                    fontSize: { xs: '1.75rem', md: '2.25rem' },
+                    lineHeight: 1.2,
+                    textShadow: '0 2px 10px rgba(0,0,0,0.5)',
                   }}
                 >
-                  {selectedBlogPost.content}
+                  {selectedBlogPost.title}
                 </Typography>
+              </Box>
+            </Box>
+          )}
+          <IconButton
+            onClick={() => setBlogModalOpen(false)}
+            sx={{
+              position: 'absolute',
+              right: 16,
+              top: 16,
+              color: 'white',
+              backgroundColor: 'rgba(0, 0, 0, 0.5)',
+              backdropFilter: 'blur(10px)',
+              '&:hover': {
+                backgroundColor: 'rgba(0, 0, 0, 0.7)',
+              },
+            }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 0 }}>
+          {selectedBlogPost && (
+            <Box sx={{ px: { xs: 3, md: 6 }, py: { xs: 4, md: 5 } }}>
+              {selectedBlogPost.content.split('\n').map((line, index) => {
+                // Parse markdown-style content
+                if (line.startsWith('# ')) {
+                  return (
+                    <Typography
+                      key={index}
+                      variant="h1"
+                      sx={{
+                        fontSize: { xs: '1.75rem', md: '2.25rem' },
+                        fontWeight: 800,
+                        color: '#0f172a',
+                        mt: index > 0 ? 6 : 0,
+                        mb: 3,
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {line.substring(2)}
+                    </Typography>
+                  );
+                } else if (line.startsWith('## ')) {
+                  return (
+                    <Typography
+                      key={index}
+                      variant="h2"
+                      sx={{
+                        fontSize: { xs: '1.35rem', md: '1.65rem' },
+                        fontWeight: 700,
+                        color: '#442cd4',
+                        mt: 5,
+                        mb: 2.5,
+                        lineHeight: 1.3,
+                        pb: 1,
+                        borderBottom: '2px solid rgba(68, 44, 212, 0.1)',
+                      }}
+                    >
+                      {line.substring(3)}
+                    </Typography>
+                  );
+                } else if (line.startsWith('### ')) {
+                  return (
+                    <Typography
+                      key={index}
+                      variant="h3"
+                      sx={{
+                        fontSize: { xs: '1.15rem', md: '1.35rem' },
+                        fontWeight: 700,
+                        color: '#1e293b',
+                        mt: 3.5,
+                        mb: 2,
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      {line.substring(4)}
+                    </Typography>
+                  );
+                } else if (line.startsWith('- ')) {
+                  return (
+                    <Box
+                      key={index}
+                      sx={{
+                        display: 'flex',
+                        gap: 1.5,
+                        mb: 1.5,
+                        pl: 2,
+                      }}
+                    >
+                      <Typography sx={{ color: '#442cd4', fontWeight: 700, fontSize: '1.1rem', lineHeight: 1.8 }}>
+                        •
+                      </Typography>
+                      <Typography
+                        sx={{
+                          color: '#475569',
+                          lineHeight: 1.8,
+                          fontSize: '1.05rem',
+                          flex: 1,
+                          '& strong': { fontWeight: 700, color: '#0f172a' },
+                        }}
+                        dangerouslySetInnerHTML={{
+                          __html: line
+                            .substring(2)
+                            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                            .replace(/→/g, '→'),
+                        }}
+                      />
+                    </Box>
+                  );
+                } else if (line.match(/^\d+\.\s/)) {
+                  const number = line.match(/^(\d+)\.\s/)![1];
+                  const text = line.substring(number.length + 2);
+                  return (
+                    <Box
+                      key={index}
+                      sx={{
+                        display: 'flex',
+                        gap: 1.5,
+                        mb: 1.5,
+                        pl: 2,
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          minWidth: '28px',
+                          height: '28px',
+                          borderRadius: '50%',
+                          backgroundColor: 'rgba(68, 44, 212, 0.1)',
+                          color: '#442cd4',
+                          fontWeight: 700,
+                          fontSize: '0.9rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {number}
+                      </Box>
+                      <Typography
+                        sx={{
+                          color: '#475569',
+                          lineHeight: 1.8,
+                          fontSize: '1.05rem',
+                          flex: 1,
+                          pt: 0.3,
+                          '& strong': { fontWeight: 700, color: '#0f172a' },
+                        }}
+                        dangerouslySetInnerHTML={{
+                          __html: text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>'),
+                        }}
+                      />
+                    </Box>
+                  );
+                } else if (line.trim() === '') {
+                  return <Box key={index} sx={{ height: '1rem' }} />;
+                } else if (line.includes('**')) {
+                  return (
+                    <Typography
+                      key={index}
+                      sx={{
+                        color: '#334155',
+                        lineHeight: 1.8,
+                        fontSize: '1.05rem',
+                        mb: 2,
+                        '& strong': { fontWeight: 700, color: '#0f172a', backgroundColor: 'rgba(255, 145, 77, 0.1)', px: 0.5, borderRadius: 0.5 },
+                      }}
+                      dangerouslySetInnerHTML={{
+                        __html: line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>'),
+                      }}
+                    />
+                  );
+                } else {
+                  return (
+                    <Typography
+                      key={index}
+                      sx={{
+                        color: '#475569',
+                        lineHeight: 1.8,
+                        fontSize: '1.05rem',
+                        mb: 2,
+                      }}
+                    >
+                      {line}
+                    </Typography>
+                  );
+                }
+              })}
+
+              {/* CTA Section at the end */}
+              <Box
+                sx={{
+                  mt: 6,
+                  p: 4,
+                  borderRadius: 3,
+                  background: 'linear-gradient(135deg, rgba(68, 44, 212, 0.05) 0%, rgba(255, 145, 77, 0.05) 100%)',
+                  border: '2px solid rgba(68, 44, 212, 0.1)',
+                  textAlign: 'center',
+                }}
+              >
+                <Typography variant="h5" sx={{ fontWeight: 700, color: '#0f172a', mb: 2 }}>
+                  ¿Listo para comparar opciones?
+                </Typography>
+                <Typography sx={{ color: '#64748b', mb: 3, fontSize: '1.05rem' }}>
+                  Usa nuestro simulador para encontrar el mejor crédito hipotecario para ti
+                </Typography>
+                <Button
+                  onClick={() => {
+                    setBlogModalOpen(false);
+                    handleNavClick('simulador');
+                  }}
+                  variant="contained"
+                  size="large"
+                  sx={{
+                    px: 4,
+                    py: 1.5,
+                    background: 'linear-gradient(135deg, #442cd4 0%, #6b46f0 100%)',
+                    color: 'white',
+                    fontWeight: 700,
+                    textTransform: 'none',
+                    fontSize: '1.05rem',
+                    borderRadius: 25,
+                    boxShadow: '0 4px 12px rgba(68, 44, 212, 0.3)',
+                    '&:hover': {
+                      background: 'linear-gradient(135deg, #3622a0 0%, #5a38c9 100%)',
+                      boxShadow: '0 6px 16px rgba(68, 44, 212, 0.4)',
+                    },
+                  }}
+                >
+                  Ir al Simulador
+                </Button>
               </Box>
             </Box>
           )}

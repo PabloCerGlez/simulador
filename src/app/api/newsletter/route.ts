@@ -14,6 +14,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return NextResponse.json(
+        { success: false, error: 'Email inválido' },
+        { status: 400 }
+      );
+    }
+
     // Path to credentials file
     const credentialsPath = path.join(process.cwd(), 'config', 'google-credentials.json');
 
@@ -25,6 +34,22 @@ export async function POST(request: NextRequest) {
 
     const sheets = google.sheets({ version: 'v4', auth });
     const spreadsheetId = process.env.GOOGLE_SHEET_ID;
+
+    // Check if email already exists
+    const existingData = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: 'NEWSLETTER!B:B', // Column B contains emails
+    });
+
+    const existingEmails = existingData.data.values?.flat() || [];
+    const emailLowerCase = email.toLowerCase();
+
+    if (existingEmails.some((existingEmail: string) => existingEmail?.toLowerCase() === emailLowerCase)) {
+      return NextResponse.json(
+        { success: false, error: 'Ya te encuentras suscrito a nuestro newsletter' },
+        { status: 400 }
+      );
+    }
 
     // Timestamp
     const timestamp = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
