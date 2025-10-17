@@ -135,25 +135,6 @@ export function FilterBar({
               suffix="años"
             />
           </Grid>
-
-          {/* Ingresos Netos */}
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                Ingresos Netos Mensuales
-              </Typography>
-              <InfoTooltip title="Tu ingreso mensual después de impuestos. Los bancos lo usan para calcular tu capacidad de pago. Fórmula de Capacidad: Pago Mensual Máximo = Ingresos Netos × 0.35 (35% es el límite recomendado). Ejemplo: Con ingresos netos de $50,000 MXN, tu pago mensual no debería exceder $50,000 × 0.35 = $17,500 MXN." />
-            </Box>
-            <CustomSlider
-              label=""
-              value={netIncome}
-              onChange={onNetIncomeChange}
-              min={INCOME_LIMITS.MIN}
-              max={INCOME_LIMITS.MAX}
-              step={INCOME_LIMITS.STEP}
-              isCurrency
-            />
-          </Grid>
         </Grid>
 
         {/* Loan Amount Display */}

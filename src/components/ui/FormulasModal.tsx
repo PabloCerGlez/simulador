@@ -215,7 +215,7 @@ export function FormulasModal({ open, onClose }: FormulasModalProps) {
                 <Box component="ul" sx={{ pl: 3, m: 0 }}>
                   <li>Revisa tu historial crediticio en el Buró de Crédito (score mínimo recomendado: 650+)</li>
                   <li>Ahorra al menos 20% del valor como enganche para mejores tasas</li>
-                  <li>Asegúrate que el pago mensual no exceda el 35% de tus ingresos netos</li>
+                  <li>Asegúrate que el pago mensual no exceda el 35% de tus ingresos brutos</li>
                   <li>Compara al menos 5 opciones diferentes de bancos e instituciones</li>
                   <li>Considera gastos adicionales: predial, mantenimiento, servicios (~$3,000-$5,000/mes)</li>
                 </Box>

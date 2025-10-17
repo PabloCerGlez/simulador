@@ -79,17 +79,18 @@ export function CustomSlider({
         step={step}
         sx={{
           color: '#442cd4',
-          height: 8,
+          height: 12,
           mb: 1,
           '& .MuiSlider-track': {
             border: 'none',
             backgroundColor: '#442cd4',
+            height: 12,
           },
           '& .MuiSlider-thumb': {
-            height: 24,
-            width: 24,
+            height: 32,
+            width: 32,
             backgroundColor: '#fff',
-            border: '3px solid #442cd4',
+            border: '4px solid #442cd4',
             '&:focus, &:hover, &.Mui-active, &.Mui-focusVisible': {
               boxShadow: '0 0 0 8px rgba(68, 44, 212, 0.16)',
             },
@@ -100,6 +101,7 @@ export function CustomSlider({
           '& .MuiSlider-rail': {
             opacity: 0.3,
             backgroundColor: '#bfbfbf',
+            height: 12,
           },
         }}
         {...sliderProps}

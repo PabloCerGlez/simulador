@@ -1,7 +1,7 @@
 /**
  * SearchForm Component
  *
- * Modern banner with vertical 50/50 split
+ * Modern card-style form for landing page
  * Colors: Indigo #442cd4 (titles), Orange #ff914d (buttons)
  */
 
@@ -23,6 +23,7 @@ import {
   DialogContent,
   DialogActions,
   IconButton,
+  Container,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { Search as SearchIcon } from '@mui/icons-material';
@@ -92,7 +93,6 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
   useEffect(() => {
     if (selectedState && estadosMunicipios[selectedState]) {
       setMunicipios(estadosMunicipios[selectedState]);
-      // Reset municipality when state changes
       setValue('municipality', '');
     } else {
       setMunicipios([]);
@@ -101,94 +101,88 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
 
   return (
     <Box
+      id="simulador"
       sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: { xs: 'column', md: 'row' },
-        backgroundColor: '#f5f5f5', // Light gray background
+        py: { xs: 6, md: 10 },
+        backgroundColor: 'white',
       }}
     >
-      {/* LEFT SIDE - Form */}
-      <Box
-        sx={{
-          width: { xs: '100%', md: '50%' },
-          minHeight: { xs: 'auto', md: '100vh' },
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          py: { xs: 5, sm: 6, md: 8 },
-          px: { xs: 3, sm: 4, md: 6, lg: 8 },
-        }}
-      >
-        <Box sx={{ maxWidth: '800px', mx: 'auto', width: '100%' }}>
-          {/* Header */}
-          <Box sx={{ mb: 4 }}>
-            <Typography
-              variant="h3"
-              sx={{
-                fontWeight: 700,
-                mb: 2,
-                fontSize: { xs: '1.75rem', sm: '2rem', md: '2.5rem' },
-                color: '#442cd4',
-                lineHeight: 1.2,
-              }}
-            >
-              Encuentra tu Crédito Hipotecario Ideal
-            </Typography>
-            <Typography
-              variant="body1"
-              sx={{
-                fontSize: { xs: '0.95rem', sm: '1rem', md: '1.1rem' },
-                color: '#666',
-                fontWeight: 400,
-              }}
-            >
-              Compara las mejores opciones del mercado en minutos
-            </Typography>
-          </Box>
+      <Container maxWidth="lg">
+        <Box sx={{ textAlign: 'center', mb: 5 }}>
+          <Typography
+            variant="h2"
+            sx={{
+              fontWeight: 800,
+              fontSize: { xs: '1.75rem', sm: '2.25rem', md: '2.5rem' },
+              color: '#0f172a',
+              mb: 1.5,
+            }}
+          >
+            Encuentra tu crédito ideal
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              color: '#64748b',
+              fontSize: { xs: '0.95rem', sm: '1rem' },
+              maxWidth: '600px',
+              mx: 'auto',
+            }}
+          >
+            Compara opciones de los principales bancos en segundos
+          </Typography>
+        </Box>
 
+        {/* Main Form - Sin bordes con campos centrados */}
+        <Box
+          sx={{
+            maxWidth: '900px',
+            mx: 'auto',
+            px: { xs: 2, sm: 3 },
+          }}
+        >
           {loadError && (
             <Alert severity="error" sx={{ mb: 3 }}>
               {loadError}
             </Alert>
           )}
 
-          {/* Form */}
           <Box component="form" onSubmit={handleSubmit(onSubmit)}>
             {/* Property Information */}
-            <Box sx={{ mb: 4 }}>
+            <Box sx={{ mb: 5 }}>
               <Typography
-                variant="subtitle1"
+                variant="h6"
                 sx={{
-                  fontWeight: 600,
-                  mb: 2.5,
-                  color: '#333',
+                  fontWeight: 700,
+                  mb: 4,
+                  color: '#442cd4',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 1,
-                  fontSize: { xs: '0.95rem', sm: '1rem' },
+                  gap: 2,
+                  fontSize: { xs: '1.1rem', sm: '1.3rem' },
                 }}
               >
                 <Box
                   sx={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: '50%',
-                    backgroundColor: '#442cd4',
+                    width: 40,
+                    height: 40,
+                    borderRadius: '12px',
+                    background: 'linear-gradient(135deg, #442cd4 0%, #6b46f0 100%)',
                     color: 'white',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontWeight: 700,
-                    fontSize: '0.85rem',
+                    fontSize: '1.1rem',
+                    boxShadow: '0 4px 12px rgba(68, 44, 212, 0.3)',
                   }}
                 >
                   1
                 </Box>
                 Información de la Vivienda
               </Typography>
-              <Grid container spacing={3}>
-                <Grid item xs={12} sm={6}>
+              <Grid container spacing={4} justifyContent="center">
+                <Grid item xs={12} md={8}>
                   <Controller
                     name="propertyValue"
                     control={control}
@@ -212,7 +206,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                     )}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6}>
+                <Grid item xs={12} md={8}>
                   <Controller
                     name="downPayment"
                     control={control}
@@ -240,39 +234,40 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
             </Box>
 
             {/* Loan Terms */}
-            <Box sx={{ mb: 4 }}>
+            <Box sx={{ mb: 5 }}>
               <Typography
-                variant="subtitle1"
+                variant="h6"
                 sx={{
-                  fontWeight: 600,
-                  mb: 2.5,
-                  color: '#333',
+                  fontWeight: 700,
+                  mb: 4,
+                  color: '#442cd4',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 1,
-                  fontSize: { xs: '0.95rem', sm: '1rem' },
+                  gap: 2,
+                  fontSize: { xs: '1.1rem', sm: '1.3rem' },
                 }}
               >
                 <Box
                   sx={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: '50%',
-                    backgroundColor: '#442cd4',
+                    width: 40,
+                    height: 40,
+                    borderRadius: '12px',
+                    background: 'linear-gradient(135deg, #442cd4 0%, #6b46f0 100%)',
                     color: 'white',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontWeight: 700,
-                    fontSize: '0.85rem',
+                    fontSize: '1.1rem',
+                    boxShadow: '0 4px 12px rgba(68, 44, 212, 0.3)',
                   }}
                 >
                   2
                 </Box>
                 Condiciones del Crédito
               </Typography>
-              <Grid container spacing={3}>
-                <Grid item xs={12} sm={6}>
+              <Grid container spacing={4} justifyContent="center">
+                <Grid item xs={12} md={8}>
                   <Controller
                     name="term"
                     control={control}
@@ -296,14 +291,14 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                     )}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6}>
+                <Grid item xs={12} md={8}>
                   <Controller
                     name="netIncome"
                     control={control}
                     render={({ field }) => (
                       <Box sx={{ width: '100%' }}>
                         <CustomSlider
-                          label="Ingresos Netos Mensuales"
+                          label="Ingresos Brutos Mensuales"
                           value={field.value}
                           onChange={field.onChange}
                           min={INCOME_LIMITS.MIN}
@@ -324,39 +319,40 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
             </Box>
 
             {/* Contact Information */}
-            <Box sx={{ mb: 3 }}>
+            <Box sx={{ mb: 4 }}>
               <Typography
-                variant="subtitle1"
+                variant="h6"
                 sx={{
-                  fontWeight: 600,
-                  mb: 2.5,
-                  color: '#333',
+                  fontWeight: 700,
+                  mb: 4,
+                  color: '#442cd4',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 1,
-                  fontSize: { xs: '0.95rem', sm: '1rem' },
+                  gap: 2,
+                  fontSize: { xs: '1.1rem', sm: '1.3rem' },
                 }}
               >
                 <Box
                   sx={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: '50%',
-                    backgroundColor: '#442cd4',
+                    width: 40,
+                    height: 40,
+                    borderRadius: '12px',
+                    background: 'linear-gradient(135deg, #442cd4 0%, #6b46f0 100%)',
                     color: 'white',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontWeight: 700,
-                    fontSize: '0.85rem',
+                    fontSize: '1.1rem',
+                    boxShadow: '0 4px 12px rgba(68, 44, 212, 0.3)',
                   }}
                 >
                   3
                 </Box>
                 Información de Contacto
               </Typography>
-              <Grid container spacing={3}>
-                <Grid item xs={12} sm={6}>
+              <Grid container spacing={4} justifyContent="center">
+                <Grid item xs={12} md={8}>
                   <Controller
                     name="email"
                     control={control}
@@ -373,17 +369,38 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                           helperText={errors.email?.message}
                           sx={{
                             '& .MuiOutlinedInput-root': {
-                              backgroundColor: '#f8f9fa',
-                              '&:hover fieldset': {
-                                borderColor: '#442cd4',
+                              backgroundColor: '#f8fafc',
+                              borderRadius: 2,
+                              transition: 'all 0.3s ease',
+                              '& input': {
+                                padding: '18px 14px',
+                                fontSize: '1.05rem',
                               },
-                              '&.Mui-focused fieldset': {
-                                borderColor: '#442cd4',
-                                borderWidth: 2,
+                              '& fieldset': {
+                                borderColor: '#e2e8f0',
+                                borderWidth: '2px',
+                              },
+                              '&:hover': {
+                                backgroundColor: '#f1f5f9',
+                                '& fieldset': {
+                                  borderColor: '#442cd4',
+                                },
+                              },
+                              '&.Mui-focused': {
+                                backgroundColor: 'white',
+                                boxShadow: '0 0 0 4px rgba(68, 44, 212, 0.1)',
+                                '& fieldset': {
+                                  borderColor: '#442cd4',
+                                  borderWidth: 2,
+                                },
                               },
                             },
-                            '& .MuiInputLabel-root.Mui-focused': {
-                              color: '#442cd4',
+                            '& .MuiInputLabel-root': {
+                              fontSize: '1.05rem',
+                              '&.Mui-focused': {
+                                color: '#442cd4',
+                                fontWeight: 600,
+                              },
                             },
                           }}
                         />
@@ -391,7 +408,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                     )}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6}>
+                <Grid item xs={12} md={8}>
                   <Controller
                     name="whatsapp"
                     control={control}
@@ -407,17 +424,38 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                           helperText={errors.whatsapp?.message || 'Ej: 5512345678'}
                           sx={{
                             '& .MuiOutlinedInput-root': {
-                              backgroundColor: '#f8f9fa',
-                              '&:hover fieldset': {
-                                borderColor: '#442cd4',
+                              backgroundColor: '#f8fafc',
+                              borderRadius: 2,
+                              transition: 'all 0.3s ease',
+                              '& input': {
+                                padding: '18px 14px',
+                                fontSize: '1.05rem',
                               },
-                              '&.Mui-focused fieldset': {
-                                borderColor: '#442cd4',
-                                borderWidth: 2,
+                              '& fieldset': {
+                                borderColor: '#e2e8f0',
+                                borderWidth: '2px',
+                              },
+                              '&:hover': {
+                                backgroundColor: '#f1f5f9',
+                                '& fieldset': {
+                                  borderColor: '#442cd4',
+                                },
+                              },
+                              '&.Mui-focused': {
+                                backgroundColor: 'white',
+                                boxShadow: '0 0 0 4px rgba(68, 44, 212, 0.1)',
+                                '& fieldset': {
+                                  borderColor: '#442cd4',
+                                  borderWidth: 2,
+                                },
                               },
                             },
-                            '& .MuiInputLabel-root.Mui-focused': {
-                              color: '#442cd4',
+                            '& .MuiInputLabel-root': {
+                              fontSize: '1.05rem',
+                              '&.Mui-focused': {
+                                color: '#442cd4',
+                                fontWeight: 600,
+                              },
                             },
                           }}
                         />
@@ -425,7 +463,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                     )}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6}>
+                <Grid item xs={12} md={8}>
                   <Controller
                     name="state"
                     control={control}
@@ -441,17 +479,38 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                           helperText={errors.state?.message}
                           sx={{
                             '& .MuiOutlinedInput-root': {
-                              backgroundColor: '#f8f9fa',
-                              '&:hover fieldset': {
-                                borderColor: '#442cd4',
+                              backgroundColor: '#f8fafc',
+                              borderRadius: 2,
+                              transition: 'all 0.3s ease',
+                              '& .MuiSelect-select': {
+                                padding: '18px 14px',
+                                fontSize: '1.05rem',
                               },
-                              '&.Mui-focused fieldset': {
-                                borderColor: '#442cd4',
-                                borderWidth: 2,
+                              '& fieldset': {
+                                borderColor: '#e2e8f0',
+                                borderWidth: '2px',
+                              },
+                              '&:hover': {
+                                backgroundColor: '#f1f5f9',
+                                '& fieldset': {
+                                  borderColor: '#442cd4',
+                                },
+                              },
+                              '&.Mui-focused': {
+                                backgroundColor: 'white',
+                                boxShadow: '0 0 0 4px rgba(68, 44, 212, 0.1)',
+                                '& fieldset': {
+                                  borderColor: '#442cd4',
+                                  borderWidth: 2,
+                                },
                               },
                             },
-                            '& .MuiInputLabel-root.Mui-focused': {
-                              color: '#442cd4',
+                            '& .MuiInputLabel-root': {
+                              fontSize: '1.05rem',
+                              '&.Mui-focused': {
+                                color: '#442cd4',
+                                fontWeight: 600,
+                              },
                             },
                           }}
                         >
@@ -469,7 +528,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                   />
                 </Grid>
                 {selectedState && (
-                  <Grid item xs={12}>
+                  <Grid item xs={12} md={8}>
                     <Controller
                       name="municipality"
                       control={control}
@@ -486,17 +545,38 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                             helperText={errors.municipality?.message}
                             sx={{
                               '& .MuiOutlinedInput-root': {
-                                backgroundColor: '#f8f9fa',
-                                '&:hover fieldset': {
-                                  borderColor: '#442cd4',
+                                backgroundColor: '#f8fafc',
+                                borderRadius: 2,
+                                transition: 'all 0.3s ease',
+                                '& .MuiSelect-select': {
+                                  padding: '18px 14px',
+                                  fontSize: '1.05rem',
                                 },
-                                '&.Mui-focused fieldset': {
-                                  borderColor: '#442cd4',
-                                  borderWidth: 2,
+                                '& fieldset': {
+                                  borderColor: '#e2e8f0',
+                                  borderWidth: '2px',
+                                },
+                                '&:hover': {
+                                  backgroundColor: '#f1f5f9',
+                                  '& fieldset': {
+                                    borderColor: '#442cd4',
+                                  },
+                                },
+                                '&.Mui-focused': {
+                                  backgroundColor: 'white',
+                                  boxShadow: '0 0 0 4px rgba(68, 44, 212, 0.1)',
+                                  '& fieldset': {
+                                    borderColor: '#442cd4',
+                                    borderWidth: 2,
+                                  },
                                 },
                               },
-                              '& .MuiInputLabel-root.Mui-focused': {
-                                color: '#442cd4',
+                              '& .MuiInputLabel-root': {
+                                fontSize: '1.05rem',
+                                '&.Mui-focused': {
+                                  color: '#442cd4',
+                                  fontWeight: 600,
+                                },
                               },
                             }}
                           >
@@ -520,11 +600,16 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
             {/* Terms and Conditions */}
             <Box
               sx={{
-                backgroundColor: '#f8f9fa',
-                p: 2.5,
-                borderRadius: 2,
-                border: '1px solid #e0e0e0',
-                mb: 3,
+                backgroundColor: 'rgba(68, 44, 212, 0.04)',
+                p: 3,
+                borderRadius: 3,
+                border: '2px solid rgba(68, 44, 212, 0.1)',
+                mb: 5,
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                  backgroundColor: 'rgba(68, 44, 212, 0.06)',
+                  borderColor: 'rgba(68, 44, 212, 0.2)',
+                },
               }}
             >
               <Controller
@@ -546,7 +631,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                       />
                     }
                     label={
-                      <Typography variant="body2" sx={{ color: '#333', fontSize: '0.9rem' }}>
+                      <Typography variant="body2" sx={{ color: '#333', fontSize: '0.95rem' }}>
                         Acepto los{' '}
                         <Typography
                           component="span"
@@ -564,7 +649,24 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
                         >
                           Términos y Condiciones
                         </Typography>
-                        {' '}y el descargo de responsabilidad*
+                        , el{' '}
+                        <Typography
+                          component="span"
+                          variant="body2"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setTermsModalOpen(true);
+                          }}
+                          sx={{
+                            fontWeight: 600,
+                            color: '#442cd4',
+                            textDecoration: 'underline',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Aviso de Privacidad
+                        </Typography>
+                        {' '}y autorizo el uso de mi información para fines de marketing y comunicación de productos relacionados
                       </Typography>
                     }
                   />
@@ -578,90 +680,135 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
             </Box>
 
             {/* Submit Button */}
-            <Button
-              type="submit"
-              variant="contained"
-              size="large"
-              fullWidth
-              disabled={isLoading}
-              startIcon={!isLoading && <SearchIcon />}
-              sx={{
-                py: 2,
-                backgroundColor: '#ff914d',
-                color: 'white',
-                fontSize: { xs: '1rem', sm: '1.15rem' },
-                fontWeight: 600,
-                textTransform: 'none',
-                borderRadius: 2,
-                boxShadow: '0 6px 20px rgba(255, 145, 77, 0.35)',
-                '&:hover': {
-                  backgroundColor: '#ff7a2e',
-                  boxShadow: '0 8px 24px rgba(255, 145, 77, 0.45)',
-                  transform: 'translateY(-2px)',
-                },
-                '&:disabled': {
-                  backgroundColor: '#ffb380',
+            <Box sx={{ textAlign: 'center' }}>
+              <Button
+                type="submit"
+                variant="contained"
+                size="large"
+                disabled={isLoading}
+                startIcon={!isLoading && <SearchIcon />}
+                sx={{
+                  py: 3,
+                  px: 8,
+                  background: 'linear-gradient(135deg, #ff914d 0%, #ff7a2e 100%)',
                   color: 'white',
-                },
-                transition: 'all 0.3s ease',
-              }}
-            >
-              {isLoading ? 'Buscando opciones...' : 'Comparar Opciones'}
-            </Button>
+                  fontSize: { xs: '1.1rem', sm: '1.25rem' },
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  borderRadius: '16px',
+                  boxShadow: '0 12px 32px rgba(255, 145, 77, 0.4)',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  '&::before': {
+                    content: '""',
+                    position: 'absolute',
+                    top: 0,
+                    left: '-100%',
+                    width: '100%',
+                    height: '100%',
+                    background: 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent)',
+                    transition: 'left 0.5s ease',
+                  },
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #ff7a2e 0%, #ea6a0f 100%)',
+                    boxShadow: '0 16px 40px rgba(255, 145, 77, 0.5)',
+                    transform: 'translateY(-3px)',
+                    '&::before': {
+                      left: '100%',
+                    },
+                  },
+                  '&:active': {
+                    transform: 'translateY(-1px)',
+                  },
+                  '&:disabled': {
+                    background: '#ffb380',
+                    color: 'white',
+                    boxShadow: 'none',
+                  },
+                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                }}
+              >
+                {isLoading ? 'Calculando...' : 'Comparar Opciones'}
+              </Button>
+            </Box>
 
             {/* Trust Indicators */}
             <Box
               sx={{
-                mt: 3,
-                pt: 2.5,
-                borderTop: '1px solid #e0e0e0',
+                mt: 5,
+                pt: 4,
+                borderTop: '2px solid rgba(68, 44, 212, 0.1)',
                 display: 'flex',
                 flexDirection: { xs: 'column', sm: 'row' },
                 justifyContent: 'space-around',
                 alignItems: 'center',
-                gap: 2,
+                gap: 3,
               }}
             >
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.8rem' }}>
-                <Box component="span" sx={{ fontSize: '1rem' }}>🔒</Box>
-                100% seguro
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.8rem' }}>
-                <Box component="span" sx={{ fontSize: '1rem' }}>⚡</Box>
-                Rápido
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.8rem' }}>
-                <Box component="span" sx={{ fontSize: '1rem' }}>💰</Box>
-                Sin costo
-              </Typography>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  px: 3,
+                  py: 1.5,
+                  borderRadius: 3,
+                  backgroundColor: 'rgba(34, 197, 94, 0.08)',
+                  transition: 'transform 0.2s ease',
+                  '&:hover': {
+                    transform: 'translateY(-2px)',
+                  },
+                }}
+              >
+                <Box component="span" sx={{ fontSize: '1.5rem' }}>🔒</Box>
+                <Typography variant="body2" sx={{ color: '#065f46', fontWeight: 600 }}>
+                  100% seguro y confidencial
+                </Typography>
+              </Box>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  px: 3,
+                  py: 1.5,
+                  borderRadius: 3,
+                  backgroundColor: 'rgba(255, 145, 77, 0.08)',
+                  transition: 'transform 0.2s ease',
+                  '&:hover': {
+                    transform: 'translateY(-2px)',
+                  },
+                }}
+              >
+                <Box component="span" sx={{ fontSize: '1.5rem' }}>⚡</Box>
+                <Typography variant="body2" sx={{ color: '#c2410c', fontWeight: 600 }}>
+                  Resultados en segundos
+                </Typography>
+              </Box>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  px: 3,
+                  py: 1.5,
+                  borderRadius: 3,
+                  backgroundColor: 'rgba(68, 44, 212, 0.08)',
+                  transition: 'transform 0.2s ease',
+                  '&:hover': {
+                    transform: 'translateY(-2px)',
+                  },
+                }}
+              >
+                <Box component="span" sx={{ fontSize: '1.5rem' }}>💰</Box>
+                <Typography variant="body2" sx={{ color: '#442cd4', fontWeight: 600 }}>
+                  Sin costo alguno
+                </Typography>
+              </Box>
             </Box>
           </Box>
         </Box>
-      </Box>
-
-      {/* RIGHT SIDE - Cards */}
-      <Box
-        sx={{
-          width: { xs: '100%', md: '50%' },
-          minHeight: { xs: 'auto', md: '100vh' },
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          py: { xs: 5, md: 8 },
-          px: { xs: 3, md: 6 },
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 4,
-            maxWidth: '500px',
-            width: '100%',
-          }}
-        >
-        </Box>
-      </Box>
+      </Container>
 
       {/* Terms and Conditions Modal */}
       <Dialog
@@ -708,122 +855,7 @@ export function SearchForm({ onSubmit, isLoading = false }: SearchFormProps) {
             </Typography>
           </Box>
 
-          {/* Privacy Notice */}
-          <Box sx={{ backgroundColor: '#e3f2fd', p: 2.5, borderRadius: 2, border: '1px solid #2196f3', mb: 3 }}>
-            <Typography variant="h6" sx={{ color: '#0d47a1', fontWeight: 700, mb: 1 }}>
-              🔒 Aviso de Privacidad Integral y Política de Cookies
-            </Typography>
-            <Typography variant="caption" sx={{ color: '#0d47a1', display: 'block', mb: 2 }}>
-              Versión: 1.0 | Última actualización: 01/10/2025
-            </Typography>
-
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0d47a1', mb: 1 }}>
-              1) Identidad y contacto del Responsable
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#1565c0', mb: 2, fontSize: '0.9rem', lineHeight: 1.6 }}>
-              <strong>Responsable:</strong> OIKY TECHNOLOGIES, S.A. DE C.V. ("OIKY", "nosotros").<br />
-              <strong>Domicilio:</strong> Ciudad de México, México.<br />
-              <strong>Contacto del área de privacidad:</strong> privacidad@oiky.mx<br />
-              Este Aviso se emite conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP) y su Reglamento.
-            </Typography>
-
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0d47a1', mb: 1 }}>
-              2) Alcance y aceptación
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#1565c0', mb: 2, fontSize: '0.9rem', lineHeight: 1.6 }}>
-              Al usar OIKY.mx, nuestros chatbots y/o aplicaciones, usted acepta este Aviso y nuestra gestión de cookies y tecnologías similares. Las finalidades secundarias (p. ej., marketing) requieren su consentimiento y puede oponerse desde el inicio o en cualquier momento (ver sección 8 y 9).
-            </Typography>
-
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0d47a1', mb: 1 }}>
-              3) Datos personales que recabamos
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#1565c0', mb: 0.5, fontSize: '0.9rem', fontWeight: 600 }}>
-              3.1 Categorías
-            </Typography>
-            <Box component="ul" sx={{ pl: 3, mb: 1.5, color: '#1565c0' }}>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Identificación y contacto:</strong> nombre, correo, teléfono (incl. WhatsApp), ciudad/colonia.
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Cuenta y uso:</strong> usuario, contraseñas cifradas, actividad en el portal, preferencias.
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Perfil e intereses inmobiliarios:</strong> compra/renta, presupuesto, recámaras, fechas objetivo, zonas de interés.
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Datos de inmueble (propietarios/agentes):</strong> tipo, ubicación general, superficies, características, precio, multimedia.
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Profesionales del sector:</strong> cédula/afiliación (si aplica), zonas de cobertura, biografía, especialidades.
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Patrimoniales/financieros:</strong> RFC y datos de facturación; información de pagos (a través de pasarela); para asesoría hipotecaria, banco y monto preaprobado (si lo proporciona).
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Tecnológicos y analíticos:</strong> IP, identificadores de dispositivo, cookies/SDK, UTM, páginas visitadas, eventos del sitio/chatbot.
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Geolocalización aproximada</strong> (si usted lo autoriza en el dispositivo).
-              </Typography>
-            </Box>
-
-            <Typography variant="body2" sx={{ color: '#1565c0', mb: 0.5, fontSize: '0.9rem', fontWeight: 600 }}>
-              3.2 Medios de obtención
-            </Typography>
-            <Box component="ul" sx={{ pl: 3, mb: 1.5, color: '#1565c0' }}>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                Directamente por usted (formularios, chat, WhatsApp, OIKY Academy/True Agent).
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                Automatizados (cookies/SDK/analytics).
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                Terceros autorizados (pasarelas de pago, agendadores, integraciones).
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                Fuentes de acceso público o redes profesionales, cuando proceda y bajo interés legítimo.
-              </Typography>
-            </Box>
-
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0d47a1', mb: 1 }}>
-              4) Finalidades del tratamiento
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#1565c0', mb: 0.5, fontSize: '0.9rem', fontWeight: 600 }}>
-              4.1 Primarias (necesarias para el servicio)
-            </Typography>
-            <Box component="ul" sx={{ pl: 3, mb: 1.5, color: '#1565c0' }}>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Compradores/Arrendatarios:</strong> crear cuenta, procesar búsquedas y coincidencias; con su consentimiento, compartir datos con True Agents/asesores hipotecarios que usted elija; agendar visitas; soporte.
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Vendedores/Propietarios:</strong> alta de cuenta; publicación y verificación básica de inmuebles; opción de vínculo con True Agent para valoración/gestión; soporte.
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Agentes/Asesores/Profesionales:</strong> alta/verificación de perfil; ruteo y entrega de leads; facturación y control de créditos; panel y métricas; prevención de abuso.
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Escuelas/Instituciones (Directorio):</strong> alta de ficha; contacto con usuarios interesados; métricas básicas.
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                <strong>Público en general:</strong> atención a solicitudes; seguridad del sitio; prevención de fraude.
-              </Typography>
-            </Box>
-
-            <Typography variant="body2" sx={{ color: '#1565c0', mb: 0.5, fontSize: '0.9rem', fontWeight: 600 }}>
-              4.2 Secundarias (opcionales)
-            </Typography>
-            <Box component="ul" sx={{ pl: 3, mb: 1.5, color: '#1565c0' }}>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                Envío de comunicaciones comerciales y de nurture (blog, guías, reportes, promociones).
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                Encuestas de satisfacción, reseñas/NPS y mejora de producto.
-              </Typography>
-              <Typography component="li" sx={{ fontSize: '0.9rem', mb: 0.5 }}>
-                Segmentación y analítica para mejorar experiencia, con seudonimización cuando sea posible.
-              </Typography>
-            </Box>
-          </Box>
+      
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
           <Button

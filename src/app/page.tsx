@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Container,
   Box,
@@ -13,20 +13,41 @@ import {
   Alert,
   Snackbar,
   Button,
+  Grid,
+  IconButton,
+  Link,
+  Divider,
 } from '@mui/material';
-import { CheckCircle as CheckCircleIcon } from '@mui/icons-material';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import {
+  CheckCircle as CheckCircleIcon,
+  Search as SearchIcon,
+  Close as CloseIcon,
+  LinkedIn as LinkedInIcon,
+  Twitter as TwitterIcon,
+  Facebook as FacebookIcon,
+  Instagram as InstagramIcon,
+  Menu as MenuIcon,
+  Email as EmailIcon,
+  Phone as PhoneIcon,
+  LocationOn as LocationOnIcon,
+  ArrowUpward as ArrowUpwardIcon,
+  ChevronLeft as ChevronLeftIcon,
+  ChevronRight as ChevronRightIcon,
+} from '@mui/icons-material';
 import { SearchForm } from '@/components/mortgage/SearchForm';
 import { FilterBar } from '@/components/mortgage/FilterBar';
-import { MortgageResultsTable, MortgageProduct } from '@/components/mortgage/MortgageResultsTable';
+import { AmortizationTableModal } from '@/components/mortgage/AmortizationTableModal';
+import { MortgageProduct } from '@/components/mortgage/MortgageResultsTable';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { UpdateNotification } from '@/components/ui/UpdateNotification';
-import { Footer } from '@/components/ui/Footer';
 import {
-  calculateMonthlyPaymentWithCAT,
+  calculateMexicanMortgagePayment,
   calculateInitialCosts,
   calculateTotalMortgageCost,
-  calculateMexicanMortgagePayment,
 } from '@/lib/calculations';
+import { getBankColor } from '@/lib/bankColors';
 import type { SearchFormData } from '@/types/mortgage';
 
 type PageState = 'search' | 'loading' | 'results';
@@ -46,17 +67,141 @@ interface ProductFromAPI {
   isBank: boolean;
 }
 
+const BLOG_POSTS = [
+  {
+    title: '¿Cuánto ingreso debo comprobar para obtener un crédito hipotecario en México?',
+    img: '/imgs/foto1.png',
+    excerpt: 'Descubre cuánto necesitas ganar para que te aprueben un crédito hipotecario y cómo calcular tu capacidad real.',
+    content: `
+# ¿Cuánto ingreso debo comprobar para obtener un crédito hipotecario en México?
+
+Si estás pensando en comprar casa, una de las primeras dudas es: "¿Cuánto debo ganar o comprobar de ingresos para que me den un crédito hipotecario?"
+
+La respuesta depende de un indicador clave que los bancos utilizan: la **Relación Ingreso–Deuda Hipotecaria**, también conocida como Debt-to-Income Ratio (DTI).
+
+## ¿Qué es la Relación Ingreso–Deuda?
+
+Es el porcentaje de tus ingresos mensuales comprobables que el banco permite destinar al pago de tu hipoteca.
+
+- **Bancos conservadores**: entre 30% y 35%
+- **Bancos intermedios**: entre 40% y 45%
+- **Bancos flexibles**: hasta 50% en perfiles con buen historial y liquidez
+
+Esto significa que si ganas $30,000 al mes, tu mensualidad hipotecaria máxima puede estar entre $9,000 (30%) y $15,000 (50%), dependiendo del banco y tu perfil.
+
+## Ejemplo con CAT promedio 2025 (13.5%–14%)
+
+Tomemos un crédito a 20 años, incluyendo capital, intereses y seguros dentro de la mensualidad (CAT completo).
+
+**Ingreso mensual: $30,000**
+- 30% ($9,000/mes): crédito de $720,000 – $750,000
+- 40% ($12,000/mes): crédito de $950,000 – $1,000,000
+- 50% ($15,000/mes): crédito de $1,150,000 – $1,250,000
+
+**Ingreso mensual: $50,000**
+- 30% ($15,000/mes): crédito de $1,150,000 – $1,250,000
+- 40% ($20,000/mes): crédito de $1,500,000 – $1,650,000
+- 50% ($25,000/mes): crédito de $1,850,000 – $2,050,000
+
+## ¿Por qué el monto parece bajo comparado con años anteriores?
+
+En 2019–2021 los créditos hipotecarios tenían tasas de 9%–10%. Con esos niveles, los mismos $9,000 mensuales alcanzaban para un préstamo de hasta $1.4 millones.
+
+Hoy, con un **CAT promedio de 13.5%–14%**, el monto financiable se reduce porque la mensualidad incluye más carga de intereses y seguros.
+
+## Factores adicionales que influyen
+
+- **Historial crediticio**: un Buró limpio puede permitirte acceder al 45%-50%
+- **Enganche**: entre más alto sea, más baja la deuda y más accesible el crédito
+- **Plazo**: a 15 años el monto prestado baja, pero el total de intereses también
+- **Ingresos adicionales**: arrendamientos o ingresos conyugales declarados aumentan tu capacidad
+
+## Consejos prácticos
+
+1. **Calcula tu capacidad en un rango realista**: 30% a 35% si quieres estar cómodo, hasta 50% si tu perfil lo permite y no tienes deudas adicionales
+2. **No te limites a un solo banco**: Cada institución tiene criterios distintos para determinar tu relación ingreso–deuda
+3. **Considera siempre un colchón financiero**: aunque el banco te permita destinar hasta la mitad de tus ingresos, lo recomendable es que no comprometas tu presupuesto familiar al límite
+
+## Conclusión
+
+Ya no podemos hablar solo de la "regla del 35%". Hoy, los bancos en México calculan la Relación Ingreso–Deuda Hipotecaria (DTI) en un rango de **30% a 50%** de tus ingresos comprobables.
+
+Con un CAT promedio de 13.5%-14% en 2025, eso significa que por cada $10,000 de ingreso mensual comprobado, podrías aspirar a un crédito de entre **$240,000 y $420,000 pesos**, dependiendo del banco, tu perfil y el porcentaje aplicado.
+
+En **OIKY.mx** creemos que la clave está en hacer números antes de ilusionarte con una propiedad. Conocer tu capacidad real te ayuda a buscar casas dentro de tu rango, ahorrar tiempo y negociar mejor.
+    `,
+  },
+  {
+    title: 'Cómo leer el CAT y no morir en el intento',
+    img: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?q=80&w=1200&auto=format&fit=crop',
+    excerpt: 'CAT, comisiones y seguros: qué significa cada cosa en tu comparativa.',
+    content: `
+# Cómo leer el CAT y no morir en el intento
+
+## ¿Qué es el CAT?
+El Costo Anual Total (CAT) es un indicador que muestra el costo total de tu crédito, expresado en porcentaje anual.
+
+## Componentes del CAT
+El CAT incluye:
+1. **Tasa de interés**: El costo del dinero prestado
+2. **Comisiones**: Apertura, avalúo, etc.
+3. **Seguros**: Vida y daños
+4. **Otros gastos**: Administración, gestión
+
+## ¿Por qué es importante?
+El CAT te permite comparar diferentes ofertas de crédito de manera objetiva, ya que agrupa todos los costos en un solo número.
+
+## Ejemplo práctico
+- Banco A: Tasa 10%, CAT 12%
+- Banco B: Tasa 9.5%, CAT 13%
+→ El Banco A es más económico a pesar de tener tasa mayor
+
+## Tip importante
+Siempre solicita el CAT oficial y verifica la fecha de vigencia con cada banco.
+    `,
+  },
+  {
+    title: 'Seguros al millar (ppm): guía práctica',
+    img: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=1200&auto=format&fit=crop',
+    excerpt: 'Vida sobre saldo y daños sobre valor destructible, con ejemplos claros.',
+    content: `
+# Seguros al millar (ppm): guía práctica
+
+## ¿Qué son los seguros al millar?
+Los seguros "al millar" o "ppm" (partes por mil) son el costo de los seguros expresado por cada mil pesos del saldo o valor asegurado.
+
+## Tipos de seguros
+
+### 1. Seguro de vida
+- Se calcula sobre el saldo insoluto del crédito
+- Protege a tus beneficiarios si llegas a faltar
+- Ejemplo: 0.6 ppm = $0.60 por cada $1,000 de saldo
+
+### 2. Seguro de daños
+- Se calcula sobre el valor destructible de la propiedad
+- Protege tu inmueble contra incendios, terremotos, etc.
+- Ejemplo: 0.28 ppm = $0.28 por cada $1,000 de valor
+
+## Ejemplo de cálculo
+**Crédito de $2,000,000**
+- Seguro de vida (0.6 ppm): $2,000,000 × 0.0006 = $1,200/mes
+- Seguro de daños (0.28 ppm): $2,000,000 × 0.00028 = $560/mes
+- **Total seguros: $1,760/mes**
+
+## Importante
+Estos seguros son obligatorios y varían cada mes conforme pagas tu crédito.
+    `,
+  },
+];
+
 export default function MortgageSimulatorPage() {
   const [pageState, setPageState] = useState<PageState>('search');
   const [searchData, setSearchData] = useState<SearchFormData | null>(null);
-
-  // Editable parameters
   const [propertyValue, setPropertyValue] = useState<number>(0);
   const [downPayment, setDownPayment] = useState<number>(0);
   const [term, setTerm] = useState<number>(0);
   const [netIncome, setNetIncome] = useState<number>(0);
   const [loanAmount, setLoanAmount] = useState<number>(0);
-
   const [onlyBanks, setOnlyBanks] = useState<boolean>(false);
   const [rateType, setRateType] = useState<'min' | 'max'>('min');
   const [products, setProducts] = useState<MortgageProduct[]>([]);
@@ -66,24 +211,48 @@ export default function MortgageSimulatorPage() {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const [showUpdateNotification, setShowUpdateNotification] = useState(false);
+  const [blogModalOpen, setBlogModalOpen] = useState(false);
+  const [selectedBlogPost, setSelectedBlogPost] = useState<typeof BLOG_POSTS[0] | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [showAllResults, setShowAllResults] = useState(false);
+  const [amortizationModalOpen, setAmortizationModalOpen] = useState(false);
+  const [selectedProductForAmortization, setSelectedProductForAmortization] = useState<MortgageProduct | null>(null);
+  const [currentBlogIndex, setCurrentBlogIndex] = useState(0);
+
+  // Scroll detection for scroll-to-top button
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 400);
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const handleSearch = async (data: SearchFormData) => {
     setSearchData(data);
     setPageState('loading');
     setError(null);
+    setShowAllResults(false);
+
+    // Scroll to results section
+    setTimeout(() => {
+      const element = document.getElementById('resultados');
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 100);
 
     try {
-      // Set editable parameters
       setPropertyValue(data.propertyValue);
       setDownPayment(data.downPayment);
       setTerm(data.term);
       setNetIncome(data.netIncome);
 
-      // Calculate loan amount
       const calculatedLoanAmount = data.propertyValue * (1 - data.downPayment / 100);
       setLoanAmount(calculatedLoanAmount);
 
-      // Guardar registro inicial en Excel
       try {
         await fetch('/api/registro-inicial', {
           method: 'POST',
@@ -101,10 +270,8 @@ export default function MortgageSimulatorPage() {
         });
       } catch (registroError) {
         console.error('Error saving initial registro:', registroError);
-        // No detenemos el flujo si falla el registro
       }
 
-      // Fetch products from Google Sheets API
       const response = await fetch('/api/productos');
       if (!response.ok) {
         throw new Error('Error al cargar productos');
@@ -112,10 +279,8 @@ export default function MortgageSimulatorPage() {
       const productsFromAPI: ProductFromAPI[] = await response.json();
       setRawProducts(productsFromAPI);
 
-      // Simulate loading
       await new Promise((resolve) => setTimeout(resolve, 800));
 
-      // Process products
       processProducts(calculatedLoanAmount, data.propertyValue, data.term, onlyBanks, rateType, productsFromAPI);
 
       setPageState('results');
@@ -137,27 +302,14 @@ export default function MortgageSimulatorPage() {
     const termMonths = termYears * 12;
     const dataToUse = productsData || rawProducts;
 
-    // Filter products by bank type
     let filteredProducts = [...dataToUse];
     if (filterBanks) {
       filteredProducts = filteredProducts.filter((p) => p.isBank);
     }
 
-    // Calculate payments and costs using annual rate (with min/max filter)
-    const productsWithPayments: MortgageProduct[] = filteredProducts.map((product, index) => {
-      // Debug: Log first product to verify insurance values
-      if (index === 0) {
-        console.log('\n=== FIRST PRODUCT FROM API ===');
-        console.log('Product:', product.banco, '-', product.producto);
-        console.log('lifeInsurance:', product.lifeInsurance);
-        console.log('damageInsurance:', product.damageInsurance);
-        console.log('================================\n');
-      }
-
-      // Use annualRate with min/max filter
+    const productsWithPayments: MortgageProduct[] = filteredProducts.map((product) => {
       const rateToUse = rate === 'max' ? product.maxAnnualRate : product.annualRate;
 
-      // Calculate monthly payment INCLUDING insurance (Mexican mortgage standard)
       const paymentBreakdown = calculateMexicanMortgagePayment(
         loanAmount,
         termMonths,
@@ -166,18 +318,14 @@ export default function MortgageSimulatorPage() {
         product.damageInsurance || 0
       );
 
-      // Use average monthly payment (base + average insurance) for table display
-      // This represents what the customer will pay on average each month
       const monthlyPayment = paymentBreakdown.totalAverage;
 
-      // Calculate initial costs (opening commission, notary, appraisal)
       const initialCostsCalc = calculateInitialCosts(
         propertyValue,
         loanAmount,
         product.openingCommission
       );
 
-      // Calculate total cost over loan lifetime
       const totalCostCalc = calculateTotalMortgageCost(
         monthlyPayment,
         termMonths,
@@ -208,51 +356,6 @@ export default function MortgageSimulatorPage() {
     setProducts(productsWithPayments);
   };
 
-  const handleToggleOnlyBanks = () => {
-    const newOnlyBanks = !onlyBanks;
-    setOnlyBanks(newOnlyBanks);
-    setShowUpdateNotification(true);
-    if (searchData) {
-      processProducts(loanAmount, propertyValue, searchData.term, newOnlyBanks, rateType);
-    }
-  };
-
-  const handleToggleRateType = () => {
-    const newRateType = rateType === 'min' ? 'max' : 'min';
-    setRateType(newRateType);
-    setShowUpdateNotification(true);
-    if (searchData) {
-      processProducts(loanAmount, propertyValue, term, onlyBanks, newRateType);
-    }
-  };
-
-  const handlePropertyValueChange = (value: number) => {
-    setPropertyValue(value);
-    const newLoanAmount = value * (1 - downPayment / 100);
-    setLoanAmount(newLoanAmount);
-    setShowUpdateNotification(true);
-    processProducts(newLoanAmount, value, term, onlyBanks, rateType);
-  };
-
-  const handleDownPaymentChange = (value: number) => {
-    setDownPayment(value);
-    const newLoanAmount = propertyValue * (1 - value / 100);
-    setLoanAmount(newLoanAmount);
-    setShowUpdateNotification(true);
-    processProducts(newLoanAmount, propertyValue, term, onlyBanks, rateType);
-  };
-
-  const handleTermChange = (value: number) => {
-    setTerm(value);
-    setShowUpdateNotification(true);
-    processProducts(loanAmount, propertyValue, value, onlyBanks, rateType);
-  };
-
-  const handleNetIncomeChange = (value: number) => {
-    setNetIncome(value);
-    // Just update the state, no need to reprocess
-  };
-
   const handleSelectProduct = (product: MortgageProduct) => {
     setSelectedProduct(product);
     setShowConfirmation(true);
@@ -261,84 +364,1644 @@ export default function MortgageSimulatorPage() {
   const handleConfirmSelection = () => {
     setShowConfirmation(false);
     setShowSuccessMessage(true);
-    // Here you could send the selection to your backend
+  };
+
+  const handleBlogClick = (post: typeof BLOG_POSTS[0]) => {
+    setSelectedBlogPost(post);
+    setBlogModalOpen(true);
+  };
+
+  // Scroll listener for scroll-to-top button
+  React.useEffect(() => {
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 400);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavClick = (sectionId: string) => {
+    setMobileMenuOpen(false);
+    const element = document.getElementById(sectionId);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handlePrevBlog = () => {
+    setCurrentBlogIndex((prev) => (prev === 0 ? BLOG_POSTS.length - 1 : prev - 1));
+  };
+
+  const handleNextBlog = () => {
+    setCurrentBlogIndex((prev) => (prev === BLOG_POSTS.length - 1 ? 0 : prev + 1));
+  };
+
+  const handleDownloadPDF = async () => {
+    if (products.length === 0) {
+      alert('No hay resultados para descargar. Por favor realiza una búsqueda primero.');
+      return;
+    }
+
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+
+    // Load logo image
+    let logoImg: HTMLImageElement | null = null;
+    try {
+      logoImg = new Image();
+      logoImg.src = '/imgs/logotipo.png';
+
+      await new Promise((resolve, reject) => {
+        logoImg!.onload = resolve;
+        logoImg!.onerror = reject;
+      });
+    } catch (error) {
+      console.warn('Could not load logo for PDF:', error);
+    }
+
+    // Function to add watermark to current page
+    const addWatermark = () => {
+      if (!logoImg) return;
+
+      // Add centered watermark
+      const logoWidth = 120;
+      const logoHeight = 60;
+      const x = (pageWidth - logoWidth) / 2;
+      const y = (pageHeight - logoHeight) / 2;
+
+      doc.setGState(new doc.GState({ opacity: 0.08 }));
+      doc.addImage(logoImg, 'PNG', x, y, logoWidth, logoHeight);
+      doc.setGState(new doc.GState({ opacity: 1 }));
+    };
+
+    // Add watermark to first page
+    addWatermark();
+
+    // Header with gradient effect (simulated with rectangles)
+    doc.setFillColor(68, 44, 212);
+    doc.rect(0, 0, pageWidth, 50, 'F');
+
+    // Add logo to header
+    if (logoImg) {
+      doc.addImage(logoImg, 'PNG', 15, 10, 50, 25);
+    }
+
+    // Title
+    doc.setFontSize(22);
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Comparativa de Créditos Hipotecarios', 70, 23);
+
+    // Subtitle
+    doc.setFontSize(11);
+    doc.setTextColor(224, 231, 255);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${products.length} opciones encontradas para ti`, 70, 33);
+
+    // Search parameters box
+    const yStart = 60;
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(15, yStart, pageWidth - 30, 48, 3, 3, 'F');
+
+    doc.setFontSize(12);
+    doc.setTextColor(68, 44, 212);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Parámetros de Búsqueda', 20, yStart + 8);
+
+    doc.setFontSize(9);
+    doc.setTextColor(51, 65, 85);
+    doc.setFont('helvetica', 'normal');
+
+    const col1X = 20;
+    const col2X = pageWidth / 2 + 5;
+    const rowHeight = 7;
+    let yPos = yStart + 18;
+
+    // Column 1
+    doc.setFont('helvetica', 'bold');
+    doc.text('Valor de la propiedad:', col1X, yPos);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`$${propertyValue.toLocaleString('es-MX')}`, col1X + 45, yPos);
+
+    yPos += rowHeight;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Monto del crédito:', col1X, yPos);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`$${loanAmount.toLocaleString('es-MX')}`, col1X + 45, yPos);
+
+    yPos += rowHeight;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Enganche:', col1X, yPos);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${downPayment}%`, col1X + 45, yPos);
+
+    // Column 2
+    yPos = yStart + 18;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Plazo:', col2X, yPos);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${term} años`, col2X + 30, yPos);
+
+    yPos += rowHeight;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Ingresos netos:', col2X, yPos);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`$${netIncome.toLocaleString('es-MX')}`, col2X + 30, yPos);
+
+    yPos += rowHeight;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Ubicación:', col2X, yPos);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${searchData?.state || 'N/A'}`, col2X + 30, yPos);
+
+    // Prepare table data (All products)
+    const tableData = products.map((product, index) => [
+      `${index + 1}`,
+      product.bank,
+      product.product,
+      `${rateType === 'min' ? product.annualRate.toFixed(2) : product.maxAnnualRate.toFixed(2)}%`,
+      `$${Math.round(product.monthlyPayment).toLocaleString('es-MX')}`,
+      `${product.cat.toFixed(2)}%`,
+      `${((product.lifeInsurance || 0) * 1000).toFixed(2)} ppm`,
+      `${((product.damageInsurance || 0) * 1000).toFixed(2)} ppm`,
+      `${product.openingCommission}%`,
+      `$${Math.round(product.totalCost || 0).toLocaleString('es-MX')}`,
+    ]);
+
+    // Section title for results
+    const tableStartY = yStart + 58;
+    doc.setFillColor(255, 145, 77);
+    doc.roundedRect(15, tableStartY, pageWidth - 30, 10, 2, 2, 'F');
+    doc.setFontSize(11);
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Opciones de Crédito Hipotecario', 20, tableStartY + 7);
+
+    // Add table
+    autoTable(doc, {
+      startY: tableStartY + 15,
+      head: [['#', 'Banco', 'Producto', 'Tasa', 'Pago Mensual', 'CAT', 'Seg. Vida', 'Seg. Daños', 'Com. Apert.', 'Costo Total']],
+      body: tableData,
+      theme: 'striped',
+      headStyles: {
+        fillColor: [68, 44, 212],
+        textColor: 255,
+        fontSize: 8,
+        fontStyle: 'bold',
+        halign: 'center',
+      },
+      bodyStyles: {
+        fontSize: 7,
+        textColor: [15, 23, 42],
+        cellPadding: 2,
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: {
+        0: { cellWidth: 8, halign: 'center' },
+        1: { cellWidth: 22, fontStyle: 'bold' },
+        2: { cellWidth: 28 },
+        3: { cellWidth: 12, halign: 'center' },
+        4: { cellWidth: 23, halign: 'right', textColor: [68, 44, 212], fontStyle: 'bold' },
+        5: { cellWidth: 12, halign: 'center' },
+        6: { cellWidth: 15, halign: 'center' },
+        7: { cellWidth: 15, halign: 'center' },
+        8: { cellWidth: 13, halign: 'center' },
+        9: { cellWidth: 24, halign: 'right', fontStyle: 'bold' },
+      },
+      margin: { left: 15, right: 15 },
+      didDrawPage: (data) => {
+        // Add watermark to each new page
+        if (data.pageNumber > 1) {
+          addWatermark();
+        }
+      },
+    });
+
+    // Footer notes
+    const finalY = (doc as any).lastAutoTable.finalY || tableStartY + 100;
+
+    // Important notes box
+    doc.setFillColor(255, 251, 235);
+    doc.roundedRect(15, finalY + 10, pageWidth - 30, 24, 3, 3, 'F');
+    doc.setDrawColor(255, 193, 7);
+    doc.setLineWidth(0.5);
+    doc.roundedRect(15, finalY + 10, pageWidth - 30, 24, 3, 3, 'S');
+
+    doc.setFontSize(9);
+    doc.setTextColor(180, 83, 9);
+    doc.setFont('helvetica', 'bold');
+    doc.text('⚠ Notas Importantes:', 20, finalY + 17);
+
+    doc.setFontSize(7.5);
+    doc.setTextColor(92, 53, 0);
+    doc.setFont('helvetica', 'normal');
+    doc.text('• El CAT mostrado es una aproximación. Consulta el CAT oficial y vigencia con cada banco.', 20, finalY + 22);
+    doc.text('• Los seguros son variables y se calculan sobre el saldo insoluto. El pago mensual disminuye con el tiempo.', 20, finalY + 27);
+    doc.text('• Gastos notariales varían del 5%-9% según estado y municipio. Incluyen impuestos, honorarios y gestiones.', 20, finalY + 32);
+
+    // Footer with generation date
+    const pageCount = (doc as any).internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+
+      // Footer bar
+      doc.setFillColor(68, 44, 212);
+      doc.rect(0, pageHeight - 15, pageWidth, 15, 'F');
+
+      doc.setFontSize(7);
+      doc.setTextColor(224, 231, 255);
+      doc.setFont('helvetica', 'normal');
+      doc.text(
+        `Generado el ${new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' })} | OIKY Simulador Hipotecario`,
+        pageWidth / 2,
+        pageHeight - 8,
+        { align: 'center' }
+      );
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.text(
+        `Página ${i} de ${pageCount}`,
+        pageWidth - 15,
+        pageHeight - 8,
+        { align: 'right' }
+      );
+    }
+
+    // Save PDF
+    doc.save(`Comparativa_Hipotecaria_OIKY_${new Date().getTime()}.pdf`);
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
-      {/* Search Form Banner - Only show when in search state */}
-      {pageState === 'search' && (
-        <Fade in timeout={500}>
-          <Box>
-            <SearchForm onSubmit={handleSearch} isLoading={pageState === 'loading'} />
+    <Box sx={{ minHeight: '100vh', backgroundColor: 'white' }}>
+      {/* Modern Navbar */}
+      <Box
+        component="nav"
+        sx={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 1000,
+          backgroundColor: 'rgba(255, 255, 255, 0.98)',
+          backdropFilter: 'blur(10px)',
+          borderBottom: '1px solid rgba(0, 0, 0, 0.05)',
+          boxShadow: '0 2px 20px rgba(0, 0, 0, 0.03)',
+        }}
+      >
+        <Container maxWidth="xl">
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              py: 2,
+            }}
+          >
+            {/* Logo */}
+            <Box
+              onClick={() => handleNavClick('hero')}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+                cursor: 'pointer',
+                transition: 'transform 0.2s',
+                '&:hover': {
+                  transform: 'scale(1.05)',
+                },
+              }}
+            >
+              <Box
+                component="img"
+                src="/imgs/logotipo.png"
+                alt="OIKY Logo"
+                sx={{
+                  height: 120,
+                  width: 'auto',
+                  objectFit: 'contain',
+                  my: -2,
+                }}
+              />
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 900,
+                  fontSize: '1.5rem',
+                  background: 'linear-gradient(135deg, #442cd4 0%, #ff914d 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  letterSpacing: '-0.5px',
+                }}
+              >
+                
+              </Typography>
+            </Box>
+
+            {/* Desktop Menu */}
+            <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 1 }}>
+              {[
+                { label: 'Inicio', id: 'hero' },
+                { label: 'Simulador', id: 'simulador' },
+                { label: 'Blog', id: 'blog' },
+                { label: 'Quiénes somos', id: 'about' },
+              ].map((item) => (
+                <Button
+                  key={item.id}
+                  onClick={() => handleNavClick(item.id)}
+                  sx={{
+                    px: 3,
+                    py: 1,
+                    color: '#0f172a',
+                    fontWeight: 600,
+                    fontSize: '0.95rem',
+                    textTransform: 'none',
+                    borderRadius: 2,
+                    transition: 'all 0.2s',
+                    '&:hover': {
+                      backgroundColor: 'rgba(68, 44, 212, 0.08)',
+                      color: '#442cd4',
+                    },
+                  }}
+                >
+                  {item.label}
+                </Button>
+              ))}
+              <Button
+                onClick={() => handleNavClick('simulador')}
+                variant="contained"
+                sx={{
+                  ml: 2,
+                  px: 3,
+                  py: 1,
+                  background: 'linear-gradient(135deg, #442cd4 0%, #6b46f0 100%)',
+                  color: 'white',
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  borderRadius: 2,
+                  boxShadow: '0 4px 12px rgba(68, 44, 212, 0.3)',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #3622a0 0%, #5a38c9 100%)',
+                    boxShadow: '0 6px 16px rgba(68, 44, 212, 0.4)',
+                  },
+                }}
+              >
+                Empezar ahora
+              </Button>
+            </Box>
+
+            {/* Mobile Menu Button */}
+            <IconButton
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              sx={{
+                display: { xs: 'flex', md: 'none' },
+                color: '#442cd4',
+              }}
+            >
+              {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
+            </IconButton>
           </Box>
-        </Fade>
+
+          {/* Mobile Menu */}
+          {mobileMenuOpen && (
+            <Box
+              sx={{
+                display: { xs: 'block', md: 'none' },
+                py: 3,
+                borderTop: '1px solid rgba(0, 0, 0, 0.05)',
+              }}
+            >
+              {[
+                { label: 'Inicio', id: 'hero' },
+                { label: 'Simulador', id: 'simulador' },
+                { label: 'Blog', id: 'blog' },
+                { label: 'Quiénes somos', id: 'about' },
+              ].map((item) => (
+                <Button
+                  key={item.id}
+                  onClick={() => handleNavClick(item.id)}
+                  fullWidth
+                  sx={{
+                    py: 2,
+                    justifyContent: 'flex-start',
+                    color: '#0f172a',
+                    fontWeight: 600,
+                    textTransform: 'none',
+                    '&:hover': {
+                      backgroundColor: 'rgba(68, 44, 212, 0.08)',
+                      color: '#442cd4',
+                    },
+                  }}
+                >
+                  {item.label}
+                </Button>
+              ))}
+              <Button
+                onClick={() => handleNavClick('simulador')}
+                variant="contained"
+                fullWidth
+                sx={{
+                  mt: 2,
+                  py: 2,
+                  background: 'linear-gradient(135deg, #442cd4 0%, #6b46f0 100%)',
+                  color: 'white',
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #3622a0 0%, #5a38c9 100%)',
+                  },
+                }}
+              >
+                Empezar ahora
+              </Button>
+            </Box>
+          )}
+        </Container>
+      </Box>
+
+      {/* Hero Section with Full Background Image */}
+      <Box
+        sx={{
+          position: 'relative',
+          minHeight: { xs: '500px', md: '600px' },
+          backgroundImage: 'url(/imgs/banner.png)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          display: 'flex',
+          alignItems: 'center',
+          overflow: 'hidden',
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.6)',
+            zIndex: 1,
+          },
+        }}
+      >
+        <Box sx={{ position: 'relative', zIndex: 2, py: { xs: 8, md: 12 }, width: '100%', maxWidth: '1400px', mx: 'auto', px: { xs: 3, sm: 4, md: 6 } }}>
+          <Box sx={{ display: 'flex', width: '100%' }}>
+            {/* Left Column - Content (50%) */}
+            <Box sx={{ width: { xs: '100%', md: '50%' }, pr: { md: 4 } }}>
+              <Box
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  backgroundColor: 'rgba(224, 231, 255, 0.95)',
+                  color: '#442cd4',
+                  px: 2.5,
+                  py: 1,
+                  borderRadius: 25,
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  mb: 3,
+                }}
+              >
+                <SearchIcon sx={{ fontSize: 16 }} />
+                Simulador / Comparador Hipotecario
+              </Box>
+              <Typography
+                variant="h1"
+                sx={{
+                  fontSize: { xs: '2.25rem', sm: '2.75rem', md: '3.5rem' },
+                  fontWeight: 800,
+                  lineHeight: 1.2,
+                  mb: 3,
+                  color: 'white',
+                  textShadow: '0 2px 10px rgba(0,0,0,0.3)',
+                }}
+              >
+                Compara hipotecas{' '}
+                <Box component="span" sx={{ color: '#e0e7ff' }}>
+                  claramente
+                </Box>
+                , decide{' '}
+                <Box component="span" sx={{ color: '#ffd4b3' }}>
+                  con confianza
+                </Box>
+              </Typography>
+              <Typography
+                variant="body1"
+                sx={{
+                  fontSize: { xs: '1.05rem', md: '1.2rem' },
+                  color: 'rgba(255, 255, 255, 0.95)',
+                  mb: 4,
+                  lineHeight: 1.7,
+                  textShadow: '0 1px 3px rgba(0,0,0,0.3)',
+                }}
+              >
+                Mensualidad total, costos iniciales y CAT aproximado con datos y vigencias por banco.
+                Descarga tu comparativa o chatea con un asesor verificado.
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 4 }}>
+                <Button
+                  onClick={() => {
+                    const element = document.getElementById('simulador');
+                    element?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  variant="contained"
+                  size="large"
+                  sx={{
+                    py: 2,
+                    px: 4,
+                    backgroundColor: '#ff914d',
+                    borderRadius: 25,
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: '1.05rem',
+                    boxShadow: '0 4px 20px rgba(255, 145, 77, 0.5)',
+                    '&:hover': {
+                      backgroundColor: '#ea6a0f',
+                      boxShadow: '0 6px 24px rgba(255, 145, 77, 0.6)',
+                      transform: 'translateY(-2px)',
+                    },
+                    transition: 'all 0.3s ease',
+                  }}
+                  endIcon={<SearchIcon />}
+                >
+                  Empezar ahora
+                </Button>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontSize: '0.9rem' }}>
+                <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'rgba(255, 255, 255, 0.9)' }}>
+                  🔒 Datos con fuente y vigencia • Compatible con Apoyo/Cofinavit/FOVISSSTE
+                </Typography>
+              </Box>
+            </Box>
+            {/* Right Column - Empty (50%) */}
+            <Box sx={{ width: { xs: '0%', md: '50%' }, display: { xs: 'none', md: 'block' } }} />
+          </Box>
+        </Box>
+      </Box>
+
+      {/* Search Form - Only show when not in results */}
+      {pageState !== 'results' && (
+        <SearchForm onSubmit={handleSearch} isLoading={pageState === 'loading'} />
       )}
 
-      {/* Loading Section */}
+      {/* Loading */}
       {pageState === 'loading' && (
-        <Fade in timeout={500}>
-          <Container maxWidth="xl" sx={{ py: 8 }}>
-            <Box sx={{ background: 'white', borderRadius: 2, p: 6 }}>
-              <LoadingSpinner message="Calculando las mejores opciones para ti..." />
-            </Box>
+        <Box id="resultados" sx={{ py: 10, backgroundColor: '#fafafa' }}>
+          <Container maxWidth="xl">
+            <LoadingSpinner message="Calculando las mejores opciones para ti..." />
           </Container>
-        </Fade>
+        </Box>
       )}
 
       {/* Results Section */}
-      {pageState === 'results' && searchData && (
-        <Fade in timeout={500}>
-          <Container maxWidth="xl" sx={{ py: 4 }}>
-            {error && (
-              <Alert severity="error" sx={{ mb: 3 }}>
-                {error}
-              </Alert>
-            )}
+      {pageState === 'results' && products.length > 0 && (
+        <Box id="resultados" sx={{ py: { xs: 8, md: 12 }, backgroundColor: '#fafafa' }}>
+          <Box sx={{ maxWidth: '1400px', mx: 'auto', px: { xs: 3, sm: 4, md: 6 } }}>
+            <Typography variant="h2" sx={{ fontSize: { xs: '1.75rem', md: '2.25rem' }, fontWeight: 800, color: '#0f172a', mb: 4, textAlign: 'center' }}>
+              Tus mejores opciones de crédito
+            </Typography>
 
-            {/* Filter Bar - Only Sliders and Loan Amount */}
+            {/* FilterBar */}
             <FilterBar
               propertyValue={propertyValue}
               downPayment={downPayment}
               loanAmount={loanAmount}
               term={term}
               netIncome={netIncome}
-              state={searchData.state}
+              state={searchData?.state || ''}
               onlyBanks={onlyBanks}
               rateType={rateType}
               resultsCount={products.length}
-              onToggleOnlyBanks={handleToggleOnlyBanks}
-              onToggleRateType={handleToggleRateType}
-              onPropertyValueChange={handlePropertyValueChange}
-              onDownPaymentChange={handleDownPaymentChange}
-              onTermChange={handleTermChange}
-              onNetIncomeChange={handleNetIncomeChange}
-              showFilters={false}
+              onToggleOnlyBanks={() => {
+                const newValue = !onlyBanks;
+                setOnlyBanks(newValue);
+                processProducts(loanAmount, propertyValue, term, newValue, rateType);
+              }}
+              onToggleRateType={() => {
+                const newRateType = rateType === 'min' ? 'max' : 'min';
+                setRateType(newRateType);
+                processProducts(loanAmount, propertyValue, term, onlyBanks, newRateType);
+              }}
+              onPropertyValueChange={(value) => {
+                setPropertyValue(value);
+                const newLoanAmount = value * (1 - downPayment / 100);
+                setLoanAmount(newLoanAmount);
+                processProducts(newLoanAmount, value, term, onlyBanks, rateType);
+              }}
+              onDownPaymentChange={(value) => {
+                setDownPayment(value);
+                const newLoanAmount = propertyValue * (1 - value / 100);
+                setLoanAmount(newLoanAmount);
+                processProducts(newLoanAmount, propertyValue, term, onlyBanks, rateType);
+              }}
+              onTermChange={(value) => {
+                setTerm(value);
+                processProducts(loanAmount, propertyValue, value, onlyBanks, rateType);
+              }}
+              onNetIncomeChange={(value) => {
+                setNetIncome(value);
+                processProducts(loanAmount, propertyValue, term, onlyBanks, rateType);
+              }}
             />
 
-            {/* Results Table with Filters on the Right */}
-            <MortgageResultsTable
-              products={products}
-              onSelectProduct={handleSelectProduct}
-              resultsCount={products.length}
-              loanAmount={loanAmount}
-              propertyValue={propertyValue}
-              termYears={term}
-              onlyBanks={onlyBanks}
-              rateType={rateType}
-              onToggleOnlyBanks={handleToggleOnlyBanks}
-              onToggleRateType={handleToggleRateType}
-              searchData={searchData ? {
-                email: searchData.email,
-                state: searchData.state,
-                municipality: searchData.municipality,
-                netIncome: searchData.netIncome,
-                downPayment: searchData.downPayment,
-              } : undefined}
-            />
-          </Container>
-        </Fade>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, mt: 6 }}>
+              {products.slice(0, showAllResults ? products.length : 3).map((product) => {
+                const ltv = ((loanAmount / propertyValue) * 100).toFixed(0);
+                const capacityUsed = ((product.monthlyPayment / netIncome) * 100).toFixed(0);
+                const isEligible = parseFloat(ltv) <= 90 && parseFloat(capacityUsed) <= 35;
+
+                return (
+                  <Box
+                    key={product.id}
+                    sx={{
+                      borderRadius: 4,
+                      border: '2px solid',
+                      borderColor: 'rgba(226, 232, 240, 0.8)',
+                      backgroundColor: 'white',
+                      p: 4,
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+                      '&:hover': {
+                        boxShadow: '0 12px 28px rgba(68, 44, 212, 0.15)',
+                        borderColor: 'rgba(68, 44, 212, 0.3)',
+                        transform: 'translateY(-4px)',
+                      },
+                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    }}
+                  >
+                    <Grid container spacing={2} alignItems="center">
+                      {/* Bank and Product */}
+                      <Grid item xs={12} md={3}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                          <Typography variant="h6" sx={{ fontWeight: 700, color: getBankColor(product.bank), fontSize: '1.05rem' }}>
+                            {product.bank}
+                          </Typography>
+                          {isEligible && (
+                            <Box
+                              sx={{
+                                px: 1.5,
+                                py: 0.25,
+                                borderRadius: 10,
+                                fontSize: '0.7rem',
+                                fontWeight: 700,
+                                backgroundColor: '#d1fae5',
+                                color: '#065f46',
+                              }}
+                            >
+                              ✓
+                            </Box>
+                          )}
+                        </Box>
+                        <Typography variant="body2" sx={{ color: '#64748b', fontSize: '0.875rem', lineHeight: 1.5 }}>
+                          {product.product}
+                        </Typography>
+                      </Grid>
+
+                      {/* Tasa */}
+                      <Grid item xs={4} md={1.5}>
+                        <Typography variant="caption" sx={{ color: '#64748b', display: 'block', fontWeight: 600, fontSize: '0.75rem', mb: 0.5 }}>
+                          Tasa
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', fontSize: '1.05rem' }}>
+                          {rateType === 'min' ? product.annualRate.toFixed(2) : product.maxAnnualRate.toFixed(2)}%
+                        </Typography>
+                      </Grid>
+
+                      {/* Monthly Payment */}
+                      <Grid item xs={4} md={2}>
+                        <Typography variant="caption" sx={{ color: '#64748b', display: 'block', fontWeight: 600, fontSize: '0.75rem', mb: 0.5 }}>
+                          Pago mensual
+                        </Typography>
+                        <Typography variant="h5" sx={{ fontWeight: 900, color: '#442cd4', fontSize: '1.3rem' }}>
+                          {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 0 }).format(
+                            product.monthlyPayment
+                          )}
+                        </Typography>
+                      </Grid>
+
+                      {/* CAT */}
+                      <Grid item xs={4} md={1.5}>
+                        <Typography variant="caption" sx={{ color: '#64748b', display: 'block', fontWeight: 600, fontSize: '0.75rem', mb: 0.5 }}>
+                          CAT
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a', fontSize: '1.05rem' }}>
+                          {product.cat.toFixed(2)}%
+                        </Typography>
+                      </Grid>
+
+                      {/* Pago Total */}
+                      <Grid item xs={12} md={3}>
+                        <Typography variant="caption" sx={{ color: '#64748b', display: 'block', fontWeight: 600, fontSize: '0.75rem', mb: 0.5 }}>
+                          Pago total
+                        </Typography>
+                        <Typography variant="body1" sx={{ fontWeight: 700, color: '#0f172a', fontSize: '0.95rem' }}>
+                          {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 0 }).format(
+                            product.totalCost || 0
+                          )}
+                        </Typography>
+                      </Grid>
+
+
+                      {/* Amortization Button - Below data */}
+                      <Grid item xs={12} md={6}>
+                        <Button
+                          variant="outlined"
+                          size="medium"
+                          fullWidth
+                          onClick={() => {
+                            setSelectedProductForAmortization(product);
+                            setAmortizationModalOpen(true);
+                          }}
+                          sx={{
+                            py: 1.25,
+                            borderRadius: 2,
+                            borderColor: '#442cd4',
+                            color: '#442cd4',
+                            fontWeight: 600,
+                            textTransform: 'none',
+                            fontSize: '0.875rem',
+                            '&:hover': {
+                              borderColor: '#442cd4',
+                              backgroundColor: 'rgba(68, 44, 212, 0.05)',
+                            },
+                          }}
+                        >
+                          Ver tabla de amortización
+                        </Button>
+                      </Grid>
+
+                      {/* Contact Button with Trust Indicator */}
+                      <Grid item xs={12} md={6}>
+                        <Button
+                          variant="contained"
+                          size="medium"
+                          fullWidth
+                          onClick={() => handleSelectProduct(product)}
+                          sx={{
+                            py: 1.25,
+                            borderRadius: 2,
+                            textTransform: 'none',
+                            fontWeight: 600,
+                            fontSize: '0.875rem',
+                            backgroundColor: '#ff914d',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 1,
+                            '&:hover': {
+                              backgroundColor: '#ea6a0f',
+                            },
+                          }}
+                        >
+                          Contactar con asesor
+                        </Button>
+                      </Grid>
+                    </Grid>
+                  </Box>
+                );
+              })}
+            </Box>
+
+            {/* Ver más resultados button */}
+            {products.length > 3 && !showAllResults && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', mt: 6 }}>
+                <Button
+                  onClick={() => setShowAllResults(true)}
+                  variant="outlined"
+                  size="large"
+                  sx={{
+                    py: 2,
+                    px: 6,
+                    borderRadius: '16px',
+                    borderWidth: '2px',
+                    borderColor: '#442cd4',
+                    color: '#442cd4',
+                    fontWeight: 700,
+                    fontSize: '1.1rem',
+                    textTransform: 'none',
+                    '&:hover': {
+                      borderWidth: '2px',
+                      borderColor: '#3622a0',
+                      backgroundColor: 'rgba(68, 44, 212, 0.05)',
+                    },
+                  }}
+                >
+                  Ver más resultados ({products.length - 3} más)
+                </Button>
+              </Box>
+            )}
+
+            <Typography variant="body2" sx={{ mt: 6, color: '#64748b', fontSize: '0.9rem', textAlign: 'center' }}>
+              * El CAT mostrado es una aproximación. Consulta el CAT oficial y la vigencia con cada banco.
+            </Typography>
+          </Box>
+        </Box>
       )}
+
+      {/* CTA Section */}
+      <Box sx={{ py: { xs: 10, md: 14 }, backgroundColor: 'white' }}>
+        <Container maxWidth="md" sx={{ textAlign: 'center' }}>
+          <Typography variant="h2" sx={{ fontSize: { xs: '2rem', md: '2.75rem' }, fontWeight: 800, color: '#0f172a', mb: 3 }}>
+            Descarga tu comparativa y recibe asesoría
+          </Typography>
+          <Typography variant="body1" sx={{ fontSize: '1.2rem', color: '#64748b', mb: 5 }}>
+            Descarga un PDF con todos tus resultados y conéctate por WhatsApp con un asesor verificado.
+          </Typography>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 3, justifyContent: 'center' }}>
+            <Button
+              onClick={handleDownloadPDF}
+              variant="contained"
+              size="large"
+              sx={{
+                py: 2,
+                px: 5,
+                backgroundColor: '#442cd4',
+                borderRadius: 25,
+                textTransform: 'none',
+                fontWeight: 700,
+                fontSize: '1.1rem',
+                boxShadow: '0 4px 14px rgba(68, 44, 212, 0.3)',
+                '&:hover': {
+                  backgroundColor: '#3622a0',
+                  boxShadow: '0 6px 20px rgba(68, 44, 212, 0.4)',
+                },
+              }}
+              startIcon={<Typography>📥</Typography>}
+            >
+              Descargar PDF
+            </Button>
+            <Button
+              component="a"
+              href="https://wa.me/5255307620231"
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="contained"
+              size="large"
+              sx={{
+                py: 2,
+                px: 5,
+                backgroundColor: '#22c55e',
+                borderRadius: 25,
+                textTransform: 'none',
+                fontWeight: 700,
+                fontSize: '1.1rem',
+                boxShadow: '0 4px 14px rgba(34, 197, 94, 0.3)',
+                '&:hover': {
+                  backgroundColor: '#16a34a',
+                  boxShadow: '0 6px 20px rgba(34, 197, 94, 0.4)',
+                },
+              }}
+              startIcon={<Typography>💬</Typography>}
+            >
+              Continuar en WhatsApp
+            </Button>
+          </Box>
+        </Container>
+      </Box>
+
+      {/* FAQs Section */}
+      <Box id="faqs" sx={{ py: { xs: 10, md: 14 }, backgroundColor: '#f8fafc' }}>
+        <Container maxWidth="xl">
+          <Box sx={{ textAlign: 'center', mb: 10 }}>
+            <Typography
+              variant="h2"
+              sx={{
+                fontSize: { xs: '2rem', md: '2.75rem' },
+                fontWeight: 800,
+                color: '#0f172a',
+                mb: 2,
+                background: 'linear-gradient(135deg, #442cd4 0%, #6b46f0 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+              }}
+            >
+              Preguntas frecuentes
+            </Typography>
+            <Typography
+              variant="body1"
+              sx={{
+                color: '#64748b',
+                fontSize: '1.1rem',
+                maxWidth: '600px',
+                mx: 'auto',
+              }}
+            >
+              Resolvemos tus dudas sobre el simulador hipotecario
+            </Typography>
+          </Box>
+          <Grid
+            container
+            spacing={{ xs: 3, sm: 4, md: 4 }}
+            sx={{
+              maxWidth: '1400px',
+              mx: 'auto',
+              justifyContent: 'center',
+              alignItems: 'stretch',
+            }}
+          >
+            {[
+              {
+                q: 'Pagos Únicos (Al inicio)',
+                a: [
+                  { label: 'Comisión por Apertura', value: '0.5% - 3% del crédito (varía por banco)' },
+                  { label: 'Avalúo', value: '$5,000 - $30,000 MXN (varía según valor e institución)' },
+                  { label: 'Gastos Notariales', value: '5% - 9% del valor de la vivienda' },
+                  { label: 'Incluyen', value: 'Impuestos, honorarios notariales, gestiones administrativas' },
+                ],
+                icon: '💰',
+              },
+              {
+                q: 'Pagos Mensuales',
+                a: [
+                  { label: 'Pago Mensual', value: 'Capital + Intereses (fijo o variable según tasa)' },
+                  { label: 'Seguros', value: 'Vida + Daños (varía según saldo, edad, ubicación)' },
+                  { label: 'Mantenimiento', value: '$0 - $200 MXN (depende del banco)' },
+                ],
+                icon: '📅',
+              },
+              {
+                q: 'Pagos Opcionales/Eventuales',
+                a: [
+                  { label: 'Prepagos Parciales', value: 'Algunos bancos no cobran, otros hasta 2% del monto' },
+                  { label: 'Liquidación Anticipada', value: '0% - 3% del saldo insoluto (varía por institución)' },
+                ],
+                icon: '💳',
+              },
+              {
+                q: 'Antes de solicitar el crédito',
+                a: [
+                  { label: '✓', value: 'Revisa tu historial crediticio (score mínimo: 650+)' },
+                  { label: '✓', value: 'Ahorra al menos 20% del valor como enganche' },
+                  { label: '✓', value: 'Pago mensual no debe exceder 35% de ingresos netos' },
+                  { label: '✓', value: 'Compara al menos 5 opciones diferentes' },
+                  { label: '✓', value: 'Considera gastos adicionales (~$3,000-$5,000/mes)' },
+                  { label: '✓', value: 'Apóyate en un asesor hipotecario profesional' },
+                ],
+                icon: '📋',
+              },
+              {
+                q: 'Durante el crédito',
+                a: [
+                  { label: '✓', value: 'Realiza pagos adicionales a capital (reduce intereses)' },
+                  { label: '✓', value: 'En tasas variables, considera reestructurar si sube' },
+                  { label: '✓', value: 'Mantén fondo de emergencia de 6 meses de pago' },
+                  { label: '✓', value: 'Paga siempre a tiempo (mora: 5% mensual)' },
+                  { label: '✓', value: 'Revisa anualmente mejores tasas para reestructurar' },
+                ],
+                icon: '🔄',
+              },
+              {
+                q: 'Evita estos errores',
+                a: [
+                  { label: '✗', value: 'Endeudarte por más del 35% de tus ingresos' },
+                  { label: '✗', value: 'Elegir solo por el pago mensual más bajo' },
+                  { label: '✗', value: 'Firmar sin leer el contrato completo' },
+                  { label: '✗', value: 'Ignorar gastos notariales y seguros' },
+                  { label: '✗', value: 'Comprometer tu liquidez sin colchón de ahorro' },
+                ],
+                icon: '⚠️',
+              },
+              {
+                q: 'El CAT es tu mejor aliado',
+                a: [
+                  { label: 'CAT incluye', value: 'Tasa, comisiones y seguros (costo total real)' },
+                  { label: 'Usa el CAT', value: 'Para comparar, no solo la tasa de interés' },
+                  { label: 'Tip clave', value: 'Reducir tasa 0.5% ahorra más que reducir plazo 2 años' },
+                ],
+                icon: '📊',
+              },
+              {
+                q: 'INFONAVIT y Bancos',
+                a: [
+                  { label: 'Cofinavit', value: 'Combina crédito INFONAVIT + bancario' },
+                  { label: 'Tiempo', value: 'Aprobación puede tardar +30 días' },
+                  { label: 'Reestructuración', value: 'Después de 12 meses de pagos puntuales' },
+                ],
+                icon: '🏦',
+              },
+              {
+                q: 'Apoyo Infonavit',
+                a: [
+                  { label: 'Abono', value: 'Aportaciones patronales se aplican como prepago' },
+                  { label: 'Desempleo', value: 'Usa saldo de Subcuenta para cubrir pagos' },
+                  { label: 'Enganche', value: 'Usa saldo como apoyo al enganche' },
+                  { label: 'Requisitos', value: 'IMSS, relación laboral, sin crédito Infonavit activo' },
+                ],
+                icon: '🏠',
+              },
+              {
+                q: 'Cofinavit',
+                a: [
+                  { label: 'Mayor monto', value: 'Se suman crédito Infonavit + bancario' },
+                  { label: 'Enganche', value: 'Aplica saldo de Subcuenta' },
+                  { label: 'Pago dividido', value: 'Infonavit por nómina, banco por aparte' },
+                  { label: 'Financiamiento', value: 'Hasta 95% del valor del inmueble' },
+                ],
+                icon: '🤝',
+              },
+              {
+                q: 'FOVISSSTE para Todos',
+                a: [
+                  { label: 'Cofinanciamiento', value: 'FOVISSSTE + banco para mayor monto' },
+                  { label: 'Tasa', value: 'Fija en pesos, descuento vía nómina' },
+                  { label: 'Plazo', value: '5-20 años con pagos fijos' },
+                  { label: 'Financiamiento', value: 'Hasta 95% del valor' },
+                ],
+                icon: '🏛️',
+              },
+              {
+                q: 'Tasa vs Plazo',
+                a: [
+                  { label: 'Comparar', value: 'Reducir tasa 0.5% vs reducir plazo 2 años' },
+                  { label: 'Usar CAT', value: 'Muestra el costo real total' },
+                  { label: 'Considera', value: 'Tu capacidad de pago a largo plazo' },
+                ],
+                icon: '⚖️',
+              },
+            ].map((faq, index) => (
+              <Grid item xs={12} md={6} key={index} sx={{ display: 'flex', width: '100%' }}>
+                <Box
+                  sx={{
+                    position: 'relative',
+                    p: 2.5,
+                    backgroundColor: 'white',
+                    borderRadius: 3,
+                    boxShadow: '0 4px 16px rgba(68, 44, 212, 0.08)',
+                    border: '2px solid transparent',
+                    height: { xs: 'auto', md: '220px' },
+                    width: '100%',
+                    overflow: 'auto',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    '&:hover': {
+                      borderColor: '#442cd4',
+                      boxShadow: '0 12px 32px rgba(68, 44, 212, 0.15)',
+                      transform: 'translateY(-4px)',
+                      '& .faq-icon': {
+                        transform: 'scale(1.1) rotate(5deg)',
+                      },
+                    },
+                    '&::before': {
+                      content: '""',
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: '4px',
+                      background: 'linear-gradient(90deg, #442cd4 0%, #ff914d 100%)',
+                      opacity: 0,
+                      transition: 'opacity 0.3s ease',
+                    },
+                    '&:hover::before': {
+                      opacity: 1,
+                    },
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2.5, mb: 2 }}>
+                    <Box
+                      className="faq-icon"
+                      sx={{
+                        fontSize: '2.5rem',
+                        minWidth: '56px',
+                        height: '56px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: 'rgba(68, 44, 212, 0.08)',
+                        borderRadius: '14px',
+                        transition: 'transform 0.3s ease',
+                      }}
+                    >
+                      {faq.icon}
+                    </Box>
+                    <Box sx={{ flex: 1 }}>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontWeight: 700,
+                          color: '#0f172a',
+                          fontSize: '1.15rem',
+                          lineHeight: 1.4,
+                          mb: 1.5,
+                        }}
+                      >
+                        {faq.q}
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                        {faq.a.map((item: { label: string; value: string }, idx: number) => (
+                          <Box key={idx} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+                            <Typography
+                              variant="body2"
+                              sx={{
+                                color: '#442cd4',
+                                fontWeight: 700,
+                                fontSize: '0.8rem',
+                                minWidth: 'fit-content',
+                                flexShrink: 0,
+                              }}
+                            >
+                              {item.label}
+                            </Typography>
+                            <Typography
+                              variant="body2"
+                              sx={{
+                                color: '#64748b',
+                                lineHeight: 1.6,
+                                fontSize: '0.8rem',
+                              }}
+                            >
+                              {item.value}
+                            </Typography>
+                          </Box>
+                        ))}
+                      </Box>
+                    </Box>
+                  </Box>
+                </Box>
+              </Grid>
+            ))}
+          </Grid>
+        </Container>
+      </Box>
+
+      {/* Blog Section */}
+      <Box id="blog" sx={{ py: { xs: 10, md: 14 }, backgroundColor: 'white', position: 'relative', overflow: 'hidden' }}>
+        {/* Background decoration */}
+        <Box
+          sx={{
+            position: 'absolute',
+            top: -100,
+            right: -100,
+            width: 300,
+            height: 300,
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, rgba(68, 44, 212, 0.05) 0%, rgba(255, 145, 77, 0.05) 100%)',
+            filter: 'blur(60px)',
+            pointerEvents: 'none',
+          }}
+        />
+        <Container maxWidth="xl" sx={{ position: 'relative' }}>
+          <Box sx={{ textAlign: 'center', mb: 10 }}>
+            <Box
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 1,
+                backgroundColor: 'rgba(255, 145, 77, 0.1)',
+                color: '#ff914d',
+                px: 2.5,
+                py: 1,
+                borderRadius: 25,
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                mb: 3,
+              }}
+            >
+              📚 Blog
+            </Box>
+            <Typography
+              variant="h2"
+              sx={{
+                fontSize: { xs: '2rem', md: '2.75rem' },
+                fontWeight: 800,
+                color: '#0f172a',
+                mb: 2,
+              }}
+            >
+              Aprende a decidir mejor
+            </Typography>
+            <Typography
+              variant="body1"
+              sx={{
+                color: '#64748b',
+                fontSize: '1.1rem',
+                maxWidth: '600px',
+                mx: 'auto',
+              }}
+            >
+              Guías prácticas para entender tu crédito hipotecario
+            </Typography>
+          </Box>
+
+          {/* Blog Carousel */}
+          <Box sx={{ position: 'relative', maxWidth: '1000px', mx: 'auto' }}>
+            <Box
+              onClick={() => handleBlogClick(BLOG_POSTS[currentBlogIndex])}
+              sx={{
+                borderRadius: 4,
+                overflow: 'hidden',
+                backgroundColor: 'white',
+                boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
+                border: '1px solid #f1f5f9',
+                cursor: 'pointer',
+                transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+                '&:hover': {
+                  boxShadow: '0 20px 40px rgba(68, 44, 212, 0.15)',
+                  transform: 'translateY(-8px)',
+                  '& .blog-image': {
+                    transform: 'scale(1.08)',
+                  },
+                },
+              }}
+            >
+              <Box
+                sx={{
+                  position: 'relative',
+                  overflow: 'hidden',
+                  height: '300px',
+                  backgroundColor: '#f8fafc',
+                }}
+              >
+                <Box
+                  component="img"
+                  src={BLOG_POSTS[currentBlogIndex].img}
+                  alt={BLOG_POSTS[currentBlogIndex].title}
+                  className="blog-image"
+                  sx={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    transition: 'transform 0.4s ease',
+                  }}
+                />
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: 16,
+                    right: 16,
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    backdropFilter: 'blur(10px)',
+                    px: 2,
+                    py: 1,
+                    borderRadius: 20,
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    color: '#442cd4',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                  }}
+                >
+                  {currentBlogIndex === 0 ? '🔥 Popular' : currentBlogIndex === 1 ? '📖 Guía' : '💡 Tips'}
+                </Box>
+              </Box>
+              <Box sx={{ p: 5 }}>
+                <Typography
+                  variant="h4"
+                  sx={{
+                    fontWeight: 700,
+                    color: '#0f172a',
+                    mb: 2,
+                    fontSize: { xs: '1.5rem', md: '1.75rem' },
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {BLOG_POSTS[currentBlogIndex].title}
+                </Typography>
+                <Typography
+                  variant="body1"
+                  sx={{
+                    color: '#64748b',
+                    lineHeight: 1.7,
+                    fontSize: '1rem',
+                  }}
+                >
+                  {BLOG_POSTS[currentBlogIndex].excerpt}
+                </Typography>
+              </Box>
+            </Box>
+
+            {/* Navigation Buttons */}
+            <IconButton
+              onClick={handlePrevBlog}
+              sx={{
+                position: 'absolute',
+                left: { xs: -10, md: -20 },
+                top: '50%',
+                transform: 'translateY(-50%)',
+                backgroundColor: 'white',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                '&:hover': {
+                  backgroundColor: '#442cd4',
+                  color: 'white',
+                },
+                zIndex: 2,
+              }}
+            >
+              <ChevronLeftIcon />
+            </IconButton>
+            <IconButton
+              onClick={handleNextBlog}
+              sx={{
+                position: 'absolute',
+                right: { xs: -10, md: -20 },
+                top: '50%',
+                transform: 'translateY(-50%)',
+                backgroundColor: 'white',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                '&:hover': {
+                  backgroundColor: '#442cd4',
+                  color: 'white',
+                },
+                zIndex: 2,
+              }}
+            >
+              <ChevronRightIcon />
+            </IconButton>
+
+            {/* Pagination Dots */}
+            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1.5, mt: 4 }}>
+              {BLOG_POSTS.map((_, index) => (
+                <Box
+                  key={index}
+                  onClick={() => setCurrentBlogIndex(index)}
+                  sx={{
+                    width: currentBlogIndex === index ? 32 : 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: currentBlogIndex === index ? '#442cd4' : '#cbd5e1',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      backgroundColor: '#442cd4',
+                    },
+                  }}
+                />
+              ))}
+            </Box>
+          </Box>
+        </Container>
+      </Box>
+
+      {/* Footer - Minimalista */}
+      <Box
+        component="footer"
+        sx={{
+          backgroundColor: '#0f172a',
+          color: 'white',
+          py: 4,
+        }}
+      >
+        <Container maxWidth="xl">
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', md: 'row' },
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 3,
+            }}
+          >
+            {/* Logo y Copyright */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Box
+                component="img"
+                src="/imgs/logotipo.png"
+                alt="OIKY Logo"
+                sx={{
+                  height: 120,
+                  width: 'auto',
+                  objectFit: 'contain',
+                }}
+              />
+              <Box>
+                <Typography variant="body1" sx={{ fontWeight: 700, color: 'white', fontSize: '0.95rem' }}>
+                  
+                </Typography>
+                <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.75rem' }}>
+                  © {new Date().getFullYear()} Todos los derechos reservados
+                </Typography>
+              </Box>
+            </Box>
+
+            {/* Links de navegación */}
+            <Box sx={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Link
+                onClick={() => handleNavClick('hero')}
+                sx={{
+                  color: '#94a3b8',
+                  textDecoration: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.9rem',
+                  transition: 'color 0.2s ease',
+                  '&:hover': {
+                    color: '#442cd4',
+                  },
+                }}
+              >
+                Inicio
+              </Link>
+              <Link
+                onClick={() => handleNavClick('simulator')}
+                sx={{
+                  color: '#94a3b8',
+                  textDecoration: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.9rem',
+                  transition: 'color 0.2s ease',
+                  '&:hover': {
+                    color: '#442cd4',
+                  },
+                }}
+              >
+                Simulador
+              </Link>
+              <Link
+                onClick={() => handleNavClick('faqs')}
+                sx={{
+                  color: '#94a3b8',
+                  textDecoration: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.9rem',
+                  transition: 'color 0.2s ease',
+                  '&:hover': {
+                    color: '#442cd4',
+                  },
+                }}
+              >
+                FAQ
+              </Link>
+              <Link
+                onClick={() => handleNavClick('blog')}
+                sx={{
+                  color: '#94a3b8',
+                  textDecoration: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.9rem',
+                  transition: 'color 0.2s ease',
+                  '&:hover': {
+                    color: '#442cd4',
+                  },
+                }}
+              >
+                Blog
+              </Link>
+              <Link
+                onClick={() => handleNavClick('about')}
+                sx={{
+                  color: '#94a3b8',
+                  textDecoration: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.9rem',
+                  transition: 'color 0.2s ease',
+                  '&:hover': {
+                    color: '#442cd4',
+                  },
+                }}
+              >
+                Quiénes somos
+              </Link>
+            </Box>
+
+            {/* Social Media */}
+            <Box sx={{ display: 'flex', gap: 1.5 }}>
+              <IconButton
+                size="small"
+                sx={{
+                  color: '#94a3b8',
+                  '&:hover': {
+                    color: '#442cd4',
+                  },
+                }}
+              >
+                <FacebookIcon fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                sx={{
+                  color: '#94a3b8',
+                  '&:hover': {
+                    color: '#442cd4',
+                  },
+                }}
+              >
+                <TwitterIcon fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                sx={{
+                  color: '#94a3b8',
+                  '&:hover': {
+                    color: '#442cd4',
+                  },
+                }}
+              >
+                <InstagramIcon fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                sx={{
+                  color: '#94a3b8',
+                  '&:hover': {
+                    color: '#442cd4',
+                  },
+                }}
+              >
+                <LinkedInIcon fontSize="small" />
+              </IconButton>
+            </Box>
+          </Box>
+        </Container>
+      </Box>
+
+      {/* Scroll to Top Button */}
+      {showScrollTop && (
+        <Box
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          sx={{
+            position: 'fixed',
+            bottom: 32,
+            right: 32,
+            zIndex: 999,
+            width: 56,
+            height: 56,
+            borderRadius: '16px',
+            background: 'linear-gradient(135deg, #442cd4 0%, #5b3fd4 100%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            boxShadow: '0 8px 24px rgba(68, 44, 212, 0.4)',
+            transition: 'all 0.3s ease',
+            '&:hover': {
+              transform: 'translateY(-4px)',
+              boxShadow: '0 12px 32px rgba(68, 44, 212, 0.5)',
+            },
+          }}
+        >
+          <ArrowUpwardIcon sx={{ color: 'white', fontSize: '1.5rem' }} />
+        </Box>
+      )}
+
+      {/* Amortization Table Modal */}
+      {selectedProductForAmortization && (
+        <AmortizationTableModal
+          open={amortizationModalOpen}
+          onClose={() => {
+            setAmortizationModalOpen(false);
+            setSelectedProductForAmortization(null);
+          }}
+          product={selectedProductForAmortization}
+          loanAmount={loanAmount}
+          termYears={term}
+        />
+      )}
+
+      {/* Blog Modal */}
+      <Dialog
+        open={blogModalOpen}
+        onClose={() => setBlogModalOpen(false)}
+        maxWidth="md"
+        fullWidth
+        scroll="paper"
+      >
+        <DialogTitle sx={{ m: 0, p: 3, backgroundColor: '#f8fafc' }}>
+          <IconButton
+            onClick={() => setBlogModalOpen(false)}
+            sx={{
+              position: 'absolute',
+              right: 8,
+              top: 8,
+              color: '#64748b',
+            }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 0 }}>
+          {selectedBlogPost && (
+            <Box>
+              <Box
+                component="img"
+                src={selectedBlogPost.img}
+                alt={selectedBlogPost.title}
+                sx={{
+                  width: '100%',
+                  height: '350px',
+                  objectFit: 'cover',
+                }}
+              />
+              <Box sx={{ p: 5 }}>
+                <Typography
+                  variant="body1"
+                  sx={{
+                    whiteSpace: 'pre-line',
+                    lineHeight: 1.8,
+                    color: '#334155',
+                    '& h1': { fontSize: '2rem', fontWeight: 800, color: '#0f172a', mt: 4, mb: 2 },
+                    '& h2': { fontSize: '1.5rem', fontWeight: 700, color: '#1e293b', mt: 3, mb: 1.5 },
+                    '& strong': { fontWeight: 700, color: '#0f172a' },
+                  }}
+                >
+                  {selectedBlogPost.content}
+                </Typography>
+              </Box>
+            </Box>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Confirmation Dialog */}
       <Dialog
@@ -361,8 +2024,8 @@ export default function MortgageSimulatorPage() {
               <Typography variant="body1" paragraph>
                 Has seleccionado:
               </Typography>
-              <Box sx={{ p: 2, background: '#f8f9fa', borderRadius: 2, mb: 2 }}>
-                <Typography variant="h6" gutterBottom>
+              <Box sx={{ p: 3, background: '#f8fafc', borderRadius: 3, mb: 2 }}>
+                <Typography variant="h6" gutterBottom fontWeight={700}>
                   {selectedProduct.bank}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" gutterBottom>
@@ -407,12 +2070,9 @@ export default function MortgageSimulatorPage() {
             variant="outlined"
             sx={{
               textTransform: 'none',
-              borderColor: '#442cd4',
-              color: '#442cd4',
-              '&:hover': {
-                borderColor: '#442cd4',
-                backgroundColor: 'rgba(68, 44, 212, 0.04)',
-              },
+              borderRadius: 3,
+              borderColor: '#cbd5e1',
+              color: '#475569',
             }}
           >
             Cancelar
@@ -422,9 +2082,10 @@ export default function MortgageSimulatorPage() {
             variant="contained"
             sx={{
               textTransform: 'none',
+              borderRadius: 3,
               backgroundColor: '#ff914d',
               '&:hover': {
-                backgroundColor: '#ff7a2e',
+                backgroundColor: '#ea6a0f',
               },
             }}
           >
@@ -455,9 +2116,6 @@ export default function MortgageSimulatorPage() {
         show={showUpdateNotification}
         onClose={() => setShowUpdateNotification(false)}
       />
-
-      {/* Footer - Only show in results state */}
-      {pageState === 'results' && <Footer />}
     </Box>
   );
 }

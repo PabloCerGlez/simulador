@@ -24,27 +24,53 @@ export interface PDFData {
   downPayment?: number;
 }
 
-export function generateAmortizationPDF(data: PDFData) {
+export async function generateAmortizationPDF(data: PDFData) {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 20;
 
   // Colores
   const primaryColor: [number, number, number] = [68, 44, 212]; // #442cd4
   const accentColor: [number, number, number] = [255, 145, 77]; // #ff914d
 
+  // Cargar logotipo
+  let logoImg: HTMLImageElement | null = null;
+  let logoLoaded = false;
+
+  try {
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => {
+        logoImg = img;
+        logoLoaded = true;
+        console.log('✓ Logo cargado exitosamente para PDF amortización:', img.width, 'x', img.height);
+        resolve();
+      };
+      img.onerror = (err) => {
+        console.error('✗ Error al cargar logo para PDF amortización:', err);
+        reject(err);
+      };
+      img.src = window.location.origin + '/imgs/logotipo.png';
+    });
+  } catch (error) {
+    console.warn('No se pudo cargar el logo para el PDF de amortización:', error);
+    logoLoaded = false;
+  }
+
   // Colores de marca de bancos
   const getBankColor = (bankName: string): [number, number, number] => {
     const bankColors: { [key: string]: [number, number, number] } = {
-      'Banorte': [236, 0, 41],      // #EC0029
-      'BBVA': [20, 84, 156],         // #14549C
-      'HSBC': [219, 0, 17],          // #DB0011
-      'Santander': [218, 41, 28],    // #DA291C
-      'Scotiabank': [228, 28, 35],   // #E41C23
-      'Banamex': [16, 75, 132],      // #104B84
-      'Afirme': [0, 122, 51],        // #007A33
-      'Banregio': [232, 119, 34],    // #E87722
-      'Inbursa': [0, 44, 95],        // #002C5F
-      'Bancoppel': [255, 210, 0],    // #FFD200
+      'Banorte': [236, 0, 41],
+      'BBVA': [20, 84, 156],
+      'HSBC': [219, 0, 17],
+      'Santander': [218, 41, 28],
+      'Scotiabank': [228, 28, 35],
+      'Banamex': [16, 75, 132],
+      'Afirme': [0, 122, 51],
+      'Banregio': [232, 119, 34],
+      'Inbursa': [0, 44, 95],
+      'Bancoppel': [255, 210, 0],
     };
 
     const bankKey = Object.keys(bankColors).find(
@@ -54,92 +80,113 @@ export function generateAmortizationPDF(data: PDFData) {
     return bankKey ? bankColors[bankKey] : primaryColor;
   };
 
-  // Calcular costos de un solo pago
+  // Calcular costos de un solo pago (6% como en la ventana modal)
   const IVA = 0.16;
   const openingCommissionAmount = data.loanAmount * (data.openingCommission / 100);
   const openingCommissionWithVAT = openingCommissionAmount * (1 + IVA);
-  const notaryFees = data.propertyValue * 0.08;
+  const notaryFees = data.propertyValue * 0.06; // 6% como en la modal
   const appraisal = 5000;
   const totalOneTimeCosts = openingCommissionWithVAT + notaryFees + appraisal;
 
-  // Header con logo y nombre de plataforma
-  doc.setFillColor(...primaryColor);
-  doc.rect(0, 0, pageWidth, 40, 'F');
+  // Header con fondo gris claro
+  doc.setFillColor(248, 249, 250);
+  doc.rect(0, 0, pageWidth, 45, 'F');
 
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(24);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Simulador Hipotecario', pageWidth / 2, 20, { align: 'center' });
+  // Logo en el encabezado
+  if (logoLoaded && logoImg) {
+    try {
+      doc.addImage(logoImg, 'PNG', margin, 8, 55, 28);
+      console.log('✓ Logo agregado en header del PDF de amortización');
+    } catch (e) {
+      console.error('Error al agregar logo en header:', e);
+    }
+  }
 
-  doc.setFontSize(12);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Tu comparador de créditos hipotecarios', pageWidth / 2, 30, { align: 'center' });
-
-  // Título del documento centrado
+  // Título del documento
   doc.setTextColor(68, 44, 212);
-  doc.setFontSize(18);
+  doc.setFontSize(20);
   doc.setFont('helvetica', 'bold');
-  doc.text('Tabla de Amortización', pageWidth / 2, 55, { align: 'center' });
+  doc.text('Tabla de Amortización', pageWidth / 2, 18, { align: 'center' });
+
+  doc.setFontSize(10);
+  doc.setTextColor(100, 100, 100);
+  doc.setFont('helvetica', 'normal');
+  doc.text('OIKY - Simulador Hipotecario', pageWidth / 2, 28, { align: 'center' });
+
+  // Línea separadora
+  doc.setDrawColor(220, 220, 220);
+  doc.setLineWidth(0.5);
+  doc.line(0, 45, pageWidth, 45);
 
   // Información del producto con color de marca del banco (centrado y destacado)
   const bankColor = getBankColor(data.bank);
 
   // Box con fondo para destacar el banco y producto
+  let yPos = 55;
   doc.setFillColor(248, 249, 250);
-  doc.roundedRect(14, 62, pageWidth - 28, 20, 3, 3, 'F');
+  doc.roundedRect(margin, yPos, pageWidth - (margin * 2), 24, 3, 3, 'F');
+  doc.setDrawColor(220, 220, 220);
+  doc.setLineWidth(0.5);
+  doc.roundedRect(margin, yPos, pageWidth - (margin * 2), 24, 3, 3, 'S');
 
-  doc.setFontSize(16);
+  doc.setFontSize(14);
   doc.setTextColor(...bankColor);
   doc.setFont('helvetica', 'bold');
-  doc.text(data.bank, pageWidth / 2, 72, { align: 'center' });
+  doc.text(data.bank, pageWidth / 2, yPos + 11, { align: 'center' });
 
-  doc.setFontSize(10);
-  doc.setTextColor(60, 60, 60);
+  doc.setFontSize(9);
+  doc.setTextColor(80, 80, 80);
   doc.setFont('helvetica', 'normal');
-  doc.text(data.productName, pageWidth / 2, 78, { align: 'center' });
+  doc.text(data.productName, pageWidth / 2, yPos + 18, { align: 'center' });
 
-  // Datos del cliente (si existen)
-  let yPos = 85;
+  yPos += 35;
+
+  // Datos del cliente (si existen) - opcional
   if (data.userEmail || data.userState || data.userMunicipality) {
     doc.setFillColor(248, 249, 250);
-    doc.roundedRect(14, yPos, pageWidth - 28, 18, 3, 3, 'F');
+    doc.roundedRect(margin, yPos, pageWidth - (margin * 2), 22, 3, 3, 'F');
+    doc.setDrawColor(220, 220, 220);
+    doc.setLineWidth(0.5);
+    doc.roundedRect(margin, yPos, pageWidth - (margin * 2), 22, 3, 3, 'S');
 
-    doc.setFontSize(10);
-    doc.setTextColor(60, 60, 60);
+    doc.setFontSize(9);
+    doc.setTextColor(68, 44, 212);
     doc.setFont('helvetica', 'bold');
-    doc.text('Datos del Cliente', 20, yPos + 7);
+    doc.text('Datos del Cliente', margin + 8, yPos + 9);
 
     doc.setFontSize(8);
+    doc.setTextColor(80, 80, 80);
     doc.setFont('helvetica', 'normal');
-    yPos += 14;
 
     if (data.userEmail) {
-      doc.text(`Email: ${data.userEmail}`, 20, yPos);
+      doc.text(`Email: ${data.userEmail}`, margin + 8, yPos + 16);
     }
     if (data.userState && data.userMunicipality) {
-      doc.text(`Ubicación: ${data.userMunicipality}, ${data.userState}`, pageWidth / 2, yPos);
+      doc.text(`Ubicación: ${data.userMunicipality}, ${data.userState}`, pageWidth / 2 + 8, yPos + 16);
     }
 
-    yPos += 10;
+    yPos += 32;
   }
 
   // Resumen del crédito
-  yPos = yPos > 85 ? yPos : 85;
   doc.setFillColor(248, 249, 250);
-  doc.roundedRect(14, yPos, pageWidth - 28, 45, 3, 3, 'F');
+  doc.roundedRect(margin, yPos, pageWidth - (margin * 2), 52, 3, 3, 'F');
+  doc.setDrawColor(220, 220, 220);
+  doc.setLineWidth(0.5);
+  doc.roundedRect(margin, yPos, pageWidth - (margin * 2), 52, 3, 3, 'S');
 
   doc.setFontSize(12);
   doc.setTextColor(...primaryColor);
   doc.setFont('helvetica', 'bold');
-  doc.text('Resumen del Crédito', 20, yPos + 10);
+  doc.text('Resumen del Crédito', margin + 8, yPos + 11);
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(60, 60, 60);
 
-  const col1X = 20;
-  const col2X = pageWidth / 2;
-  yPos += 20;
+  const col1X = margin + 8;
+  const col2X = pageWidth / 2 + 8;
+  yPos += 22;
 
   // Primera columna
   doc.setFont('helvetica', 'bold');
@@ -176,69 +223,69 @@ export function generateAmortizationPDF(data: PDFData) {
   doc.text(`${data.cat.toFixed(2)}%`, col2X + 25, yPos + 14);
 
   // Totales
-  yPos += 25;
+  yPos += 28;
   doc.setFillColor(...accentColor);
-  doc.roundedRect(14, yPos, pageWidth - 28, 35, 3, 3, 'F');
+  doc.roundedRect(margin, yPos, pageWidth - (margin * 2), 37, 3, 3, 'F');
 
   doc.setFontSize(11);
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.text('Totales', 20, yPos + 10);
+  doc.text('Totales', margin + 8, yPos + 11);
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
-  yPos += 18;
+  yPos += 20;
 
-  doc.text(`Total a Pagar: ${formatCurrencyPDF(data.totalPayments)}`, 20, yPos);
+  doc.text(`Total a Pagar: ${formatCurrencyPDF(data.totalPayments)}`, margin + 8, yPos);
   doc.text(`Capital: ${formatCurrencyPDF(data.totalPrincipal)}`, col2X, yPos);
-  doc.text(`Intereses: ${formatCurrencyPDF(data.totalInterest)}`, 20, yPos + 7);
-  doc.text(`Seguros: ${formatCurrencyPDF(data.totalInsurance)}`, col2X, yPos + 7);
+  doc.text(`Intereses: ${formatCurrencyPDF(data.totalInterest)}`, margin + 8, yPos + 8);
+  doc.text(`Seguros: ${formatCurrencyPDF(data.totalInsurance)}`, col2X, yPos + 8);
 
   // Sección de Costos de Un Solo Pago
-  yPos += 25;
+  yPos += 28;
 
   // Título de la sección
   doc.setFontSize(12);
   doc.setTextColor(...primaryColor);
   doc.setFont('helvetica', 'bold');
-  doc.text('Costos de Un Solo Pago (Inicial)', 20, yPos);
+  doc.text('Costos de Un Solo Pago (Inicial)', margin + 8, yPos);
 
   doc.setFontSize(8);
   doc.setTextColor(100, 100, 100);
   doc.setFont('helvetica', 'normal');
-  doc.text('Estos gastos se pagan UNA SOLA VEZ al inicio del crédito', 20, yPos + 6);
+  doc.text('Estos gastos se pagan UNA SOLA VEZ al inicio del crédito', margin + 8, yPos + 7);
 
-  yPos += 15;
+  yPos += 17;
 
   // Grid de costos con cajas individuales
-  const boxWidth = (pageWidth - 28 - 9) / 3; // 3 cajas con espacio entre ellas
-  const boxHeight = 28;
-  const boxSpacing = 3;
+  const boxWidth = (pageWidth - (margin * 2) - 8) / 3; // 3 cajas con espacio entre ellas
+  const boxHeight = 30;
+  const boxSpacing = 4;
 
   // Caja 1: Comisión de Apertura
   doc.setFillColor(255, 248, 225);
-  doc.roundedRect(14, yPos, boxWidth, boxHeight, 2, 2, 'F');
+  doc.roundedRect(margin, yPos, boxWidth, boxHeight, 2, 2, 'F');
   doc.setDrawColor(255, 210, 0);
   doc.setLineWidth(0.5);
-  doc.roundedRect(14, yPos, boxWidth, boxHeight, 2, 2, 'S');
+  doc.roundedRect(margin, yPos, boxWidth, boxHeight, 2, 2, 'S');
 
   doc.setFontSize(8);
   doc.setTextColor(80, 80, 80);
   doc.setFont('helvetica', 'bold');
-  doc.text('Comisión de Apertura', 14 + boxWidth / 2, yPos + 7, { align: 'center' });
+  doc.text('Comisión de Apertura', margin + boxWidth / 2, yPos + 8, { align: 'center' });
 
   doc.setFontSize(7);
   doc.setTextColor(100, 100, 100);
   doc.setFont('helvetica', 'normal');
-  doc.text('(con IVA 16%)', 14 + boxWidth / 2, yPos + 12, { align: 'center' });
+  doc.text('(con IVA 16%)', margin + boxWidth / 2, yPos + 13, { align: 'center' });
 
   doc.setFontSize(11);
   doc.setTextColor(60, 60, 60);
   doc.setFont('helvetica', 'bold');
-  doc.text(formatCurrencyPDF(openingCommissionWithVAT), 14 + boxWidth / 2, yPos + 21, { align: 'center' });
+  doc.text(formatCurrencyPDF(openingCommissionWithVAT), margin + boxWidth / 2, yPos + 22, { align: 'center' });
 
   // Caja 2: Gastos Notariales
-  const box2X = 14 + boxWidth + boxSpacing;
+  const box2X = margin + boxWidth + boxSpacing;
   doc.setFillColor(255, 248, 225);
   doc.roundedRect(box2X, yPos, boxWidth, boxHeight, 2, 2, 'F');
   doc.setDrawColor(255, 210, 0);
@@ -247,17 +294,17 @@ export function generateAmortizationPDF(data: PDFData) {
   doc.setFontSize(8);
   doc.setTextColor(80, 80, 80);
   doc.setFont('helvetica', 'bold');
-  doc.text('Gastos Notariales', box2X + boxWidth / 2, yPos + 7, { align: 'center' });
+  doc.text('Gastos Notariales', box2X + boxWidth / 2, yPos + 8, { align: 'center' });
 
   doc.setFontSize(7);
   doc.setTextColor(100, 100, 100);
   doc.setFont('helvetica', 'normal');
-  doc.text('(8% del valor)', box2X + boxWidth / 2, yPos + 12, { align: 'center' });
+  doc.text('(6% del valor)', box2X + boxWidth / 2, yPos + 13, { align: 'center' });
 
   doc.setFontSize(11);
   doc.setTextColor(60, 60, 60);
   doc.setFont('helvetica', 'bold');
-  doc.text(formatCurrencyPDF(notaryFees), box2X + boxWidth / 2, yPos + 21, { align: 'center' });
+  doc.text(formatCurrencyPDF(notaryFees), box2X + boxWidth / 2, yPos + 22, { align: 'center' });
 
   // Caja 3: Avalúo
   const box3X = box2X + boxWidth + boxSpacing;
@@ -269,33 +316,33 @@ export function generateAmortizationPDF(data: PDFData) {
   doc.setFontSize(8);
   doc.setTextColor(80, 80, 80);
   doc.setFont('helvetica', 'bold');
-  doc.text('Avalúo', box3X + boxWidth / 2, yPos + 7, { align: 'center' });
+  doc.text('Avalúo', box3X + boxWidth / 2, yPos + 8, { align: 'center' });
 
   doc.setFontSize(7);
   doc.setTextColor(100, 100, 100);
   doc.setFont('helvetica', 'normal');
-  doc.text('(costo fijo aprox.)', box3X + boxWidth / 2, yPos + 12, { align: 'center' });
+  doc.text('(costo fijo aprox.)', box3X + boxWidth / 2, yPos + 13, { align: 'center' });
 
   doc.setFontSize(11);
   doc.setTextColor(60, 60, 60);
   doc.setFont('helvetica', 'bold');
-  doc.text(formatCurrencyPDF(appraisal), box3X + boxWidth / 2, yPos + 21, { align: 'center' });
+  doc.text(formatCurrencyPDF(appraisal), box3X + boxWidth / 2, yPos + 22, { align: 'center' });
 
   // Caja de TOTAL INICIAL (más grande y destacada)
-  yPos += boxHeight + 8;
+  yPos += boxHeight + 10;
   doc.setFillColor(227, 242, 253); // Azul claro
-  doc.roundedRect(14, yPos, pageWidth - 28, 22, 3, 3, 'F');
+  doc.roundedRect(margin, yPos, pageWidth - (margin * 2), 24, 3, 3, 'F');
   doc.setDrawColor(...primaryColor);
   doc.setLineWidth(1);
-  doc.roundedRect(14, yPos, pageWidth - 28, 22, 3, 3, 'S');
+  doc.roundedRect(margin, yPos, pageWidth - (margin * 2), 24, 3, 3, 'S');
 
   doc.setFontSize(11);
   doc.setTextColor(...primaryColor);
   doc.setFont('helvetica', 'bold');
-  doc.text('TOTAL COSTOS INICIALES:', pageWidth / 2 - 30, yPos + 13, { align: 'center' });
+  doc.text('TOTAL COSTOS INICIALES:', pageWidth / 2 - 30, yPos + 14, { align: 'center' });
 
   doc.setFontSize(14);
-  doc.text(formatCurrencyPDF(totalOneTimeCosts), pageWidth / 2 + 30, yPos + 13, { align: 'center' });
+  doc.text(formatCurrencyPDF(totalOneTimeCosts), pageWidth / 2 + 30, yPos + 14, { align: 'center' });
 
   // Tabla de amortización
   const tableData = data.amortizationTable.map((row) => [
@@ -310,7 +357,7 @@ export function generateAmortizationPDF(data: PDFData) {
   ]);
 
   autoTable(doc, {
-    startY: yPos + 20,
+    startY: yPos + 32,
     head: [['Mes', 'Fecha', 'Saldo Inicial', 'Capital', 'Interés', 'Seguros', 'Pago Total', 'Saldo Final']],
     body: tableData,
     theme: 'striped',
@@ -319,10 +366,11 @@ export function generateAmortizationPDF(data: PDFData) {
       fontSize: 7,
       fontStyle: 'bold',
       halign: 'center',
+      cellPadding: 3,
     },
     bodyStyles: {
       fontSize: 6,
-      cellPadding: 1.5,
+      cellPadding: 2,
     },
     columnStyles: {
       0: { halign: 'center', cellWidth: 10 },
@@ -344,13 +392,32 @@ export function generateAmortizationPDF(data: PDFData) {
         data.cell.styles.fontStyle = 'bold';
       }
     },
-    margin: { left: 14, right: 14 },
+    margin: { left: margin, right: margin },
   });
 
-  // Footer en cada página
-  const pageCount = (doc as any).internal.getNumberOfPages();
+  // Agregar marca de agua y footer en cada página
+  const pageCount = doc.internal.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
+
+    // Marca de agua centrada
+    if (logoLoaded && logoImg) {
+      try {
+        const watermarkW = 150;
+        const watermarkH = 75;
+        const watermarkX = (pageWidth - watermarkW) / 2;
+        const watermarkY = (pageHeight - watermarkH) / 2;
+
+        doc.saveGraphicsState();
+        doc.setGState(new doc.GState({ opacity: 0.08 }));
+        doc.addImage(logoImg, 'PNG', watermarkX, watermarkY, watermarkW, watermarkH);
+        doc.restoreGraphicsState();
+      } catch (e) {
+        console.error('Error al agregar marca de agua en página', i, ':', e);
+      }
+    }
+
+    // Footer
     doc.setFontSize(8);
     doc.setTextColor(150, 150, 150);
     doc.text(

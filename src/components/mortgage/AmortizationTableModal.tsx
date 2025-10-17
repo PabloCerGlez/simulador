@@ -175,7 +175,7 @@ export function AmortizationTableModal({
     }
 
     // Generate PDF including form data
-    generateAmortizationPDF({
+    await generateAmortizationPDF({
       productName: product.product,
       bank: product.bank,
       loanAmount,
@@ -281,6 +281,22 @@ export function AmortizationTableModal({
                 </Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
                   {formatCurrency(catAmount)} total
+                </Typography>
+              </Paper>
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+              <Paper sx={{ p: 2, backgroundColor: '#e8f5e9', border: '1px solid #81c784' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    Ingreso Recomendable
+                  </Typography>
+                  <InfoTooltip title="Ingreso mensual bruto recomendable para mantener una deuda saludable. Se calcula como el pago mensual dividido entre 35% (pago mensual / 0.35). Este es un valor RECOMENDADO por expertos financieros para mantener capacidad de ahorro y no comprometer demasiado tu presupuesto." />
+                </Box>
+                <Typography variant="h6" fontWeight={700} sx={{ color: '#2e7d32' }}>
+                  {formatCurrency((table[0]?.totalPayment || 0) / 0.35)}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                  (35% recomendable)
                 </Typography>
               </Paper>
             </Grid>

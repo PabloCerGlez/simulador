@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     // Buscar la fila del usuario por email
     const searchResponse = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range: 'Resultados!A:O',
+      range: 'Contactos!A:O',
     });
 
     const rows = searchResponse.data.values || [];
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
       // Actualizar columna J (Banco)
       await sheets.spreadsheets.values.update({
         spreadsheetId,
-        range: `Resultados!J${rowNumber}`,
+        range: `Contactos!J${rowNumber}`,
         valueInputOption: 'RAW',
         requestBody: {
           values: [[updatedBanks]],
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       // Actualizar columna K (Producto)
       await sheets.spreadsheets.values.update({
         spreadsheetId,
-        range: `Resultados!K${rowNumber}`,
+        range: `Contactos!K${rowNumber}`,
         valueInputOption: 'RAW',
         requestBody: {
           values: [[updatedProducts]],
@@ -132,10 +132,10 @@ export async function POST(request: NextRequest) {
         formatCurrency(totalCost),              // O: Costo Total
       ];
 
-      // Append data to "Resultados" sheet
+      // Append data to "Contactos" sheet
       await sheets.spreadsheets.values.append({
         spreadsheetId,
-        range: 'Resultados!A:O',
+        range: 'Contactos!A:O',
         valueInputOption: 'RAW',
         requestBody: {
           values: [rowData],
