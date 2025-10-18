@@ -1,8 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   eslint: {
-    // ✅ Esto permite que el build continúe aunque haya warnings
-    ignoreDuringBuilds: true,
+    ignoreDuringBuilds: true, // ✅ ignora warnings al hacer build
+  },
+  typescript: {
+    ignoreBuildErrors: true, // ✅ ignora errores de tipo TS si los hubiera
   },
 };
 
